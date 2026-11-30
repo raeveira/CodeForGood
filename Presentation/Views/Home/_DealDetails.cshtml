@@ -6,7 +6,7 @@
     IEnumerable<Application.Requirements.RequirementResponseDto> requirementsOfDeal = Model.Requirements;
     Application.Requirements.RequirementResponseDto? selectedRequirement = Model.SelectedRequirement;
     IEnumerable<Application.Messages.MessageResponseDto> selectedMessages = Model.Messages;
-    
+
     bool ShowCreateRequirementModal = ViewData["ShowCreateRequirementModal"] as bool? ?? false;
     bool ShowUpdateRequirementModal = ViewData["ShowUpdateRequirementModal"] as bool? ?? false;
     bool ShowUpdateDealModal = ViewData["ShowUpdateDealModal"] as bool? ?? false;
@@ -52,12 +52,12 @@
                             <p class="RequirementTitle">@requirement.Title</p>
                             <span class="AttentionBadge" hidden>Needs attention</span>
                             <p class="RequirementDescription">@requirement.Description</p>
-                            
+
                             <div class="RequirementPills">
                                 <div class="RequirementPill">@requirement.Type</div>
                                 <div class="RequirementPill">@requirement.Priority</div>
                             </div>
-                            
+
                             <p class="RequirementModulesHeading">Company Module(s)</p>
                             <p class="RequirementModules">@string.Join(", ", requirement.Modules.Select(module => module.Name))</p>
                         </a>
@@ -65,7 +65,7 @@
                 </div>
             </div>
         }
-        
+
         @if (selectedRequirement is not null)
         {
             <div class="DealChat" data-current-requirement-events="@System.Text.Json.JsonSerializer.Serialize(Model.RequirementAttention[selectedRequirement.Id].Events)">
@@ -84,24 +84,39 @@
                         <div class="DealTitleColumn">
                             <form method="post" asp-action="OpenUpdateRequirementModal" asp-route-dealId="@dealId" asp-route-requirementId="@selectedRequirement.Id">
                                 <button class="RequirementActionBtn" type="submit">Update Requirement</button>
-                                <button class="RequirementActionBtn" type="submit" formaction="@Url.Action(action: "DeleteRequirement", new { dealId = dealId, requirementId = selectedRequirement.Id })" style="color: Red; margin-left: 0.5rem;" >Delete Requirement</button>
+                                <button class="RequirementActionBtn" type="submit" formaction="@Url.Action(action: "DeleteRequirement", new { dealId = dealId, requirementId = selectedRequirement.Id })" style="color: Red; margin-left: 0.5rem;">Delete Requirement</button>
                             </form>
-                        </div>                
+                        </div>
                     }
                 </div>
-                
+
                 <div class="ThreadHeader">
                     <strong>@selectedRequirement.Type</strong>
                     <span>@selectedRequirement.Priority</span>
                 </div>
-                
+
                 <div class="MessageList">
                     @foreach (Application.Messages.MessageResponseDto chatMessage in selectedMessages)
                     {
                         <div class="ChatMessage @(chatMessage.Author.Equals(value: "Sales", comparisonType: StringComparison.Ordinal) ? "FromSales" : "FromDeveloper")">
                             <div class="MessageHeader">
-                                <strong>@chatMessage.Author</strong>
-                                <time datetime="@chatMessage.SentAt.ToString(format: "s")">@chatMessage.SentAt.ToString("dd MMM yyyy, HH:mm", System.Globalization.CultureInfo.InvariantCulture)</time>
+                                <div class="MessageInformation">
+                                    <strong>@chatMessage.Author</strong>
+                                    <time datetime="@chatMessage.SentAt.ToString(format: "s")">@chatMessage.SentAt.ToString("dd MMM yyyy, HH:mm", System.Globalization.CultureInfo.InvariantCulture)</time>
+                                </div>
+                               <form asp-controller="Home"
+                                    asp-action="DeleteMessage"
+                                    method="post"
+                                    class="message-options">
+
+                                    <input type="hidden" name="dealId" value="@dealId" />
+                                    <input type="hidden" name="requirementId" value="@Model.SelectedRequirement?.Id" />
+                                    <input type="hidden" name="messageId" value="@chatMessage.Id" />
+
+                                    <button type="submit" class="DeleteMessage" title="Delete message">
+                                        <img src="~/images/trash.svg" alt="Delete" />
+                                    </button>
+                                </form>
                             </div>
                             <p>@chatMessage.Text</p>
                             @if (chatMessage.RequestedDeadline is not null)
@@ -124,11 +139,17 @@
                         <p class="EmptyThread">No messages yet for this requirement.</p>
                     }
                 </div>
-                
-                @if (TempData["ChatError"] is string chatError)
-                {
-                    <p class="text-danger" role="alert">@chatError</p>
-                }
+
+                <div style="margin-left: 1rem; margin-top: 0.5rem;">
+                    @if (TempData["ChatError"] is string chatError)
+                    {
+                        <p class="text-danger" role="alert">@chatError</p>
+                    }
+                    @if (TempData["ChatSuccess"] is string chatSuccess)
+                    {
+                        <p class="text-success" role="alert">@chatSuccess</p>
+                    }
+                </div>
                 <form method="post" asp-action="SendMessage">
                     <input type="hidden" name="dealId" value="@dealId" />
                     <input type="hidden" name="requirementId" value="@selectedRequirement.Id" />
@@ -158,36 +179,36 @@
     </div>
 
     <div class="DealInfo @(selectedRequirement is not null ? "HasRequirement" : "")">
-      <div class="DealInfoSummary">
-        <div class="ExtraInfo">
-            <h3>Deal Information</h3>
-             @if (User.IsInRole(role: "Sales"))
-            {
-                <div class="DealTitleColumn">
-                    <form method="post" asp-action="OpenUpdateDealModal" asp-route-dealId="@dealId" asp-route-requirementId="@selectedRequirement?.Id">
-                        <button class="DealActionBtn" type="submit">Update Deal</button>
-                        <button class="DealActionBtn" type="submit" formaction="@Url.Action(action: "DeleteDeal", new { dealId = dealId })" style="color: Red; margin-left: 0.5rem;" >Delete Deal</button>
-                    </form>
-                </div>                
-            }
-            <p><strong>Status:</strong> @Model.Deal.Status</p>
-            <p><strong>Estimated Deadline:</strong> @Model.Deal.EstimatedDeadline.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture)</p>
-            <p><strong>Created at:</strong> @Model.Deal.CreatedAt.ToString("HH:mm - dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture)</p>
+        <div class="DealInfoSummary">
+            <div class="ExtraInfo">
+                <h3>Deal Information</h3>
+                @if (User.IsInRole(role: "Sales"))
+                {
+                    <div class="DealTitleColumn">
+                        <form method="post" asp-action="OpenUpdateDealModal" asp-route-dealId="@dealId" asp-route-requirementId="@selectedRequirement?.Id">
+                            <button class="DealActionBtn" type="submit">Update Deal</button>
+                            <button class="DealActionBtn" type="submit" formaction="@Url.Action(action: "DeleteDeal", new { dealId = dealId })" style="color: Red; margin-left: 0.5rem;">Delete Deal</button>
+                        </form>
+                    </div>
+                }
+                <p><strong>Status:</strong> @Model.Deal.Status</p>
+                <p><strong>Estimated Deadline:</strong> @Model.Deal.EstimatedDeadline.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture)</p>
+                <p><strong>Created at:</strong> @Model.Deal.CreatedAt.ToString("HH:mm - dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture)</p>
+            </div>
+
+            <div class="Divider"></div>
+            <div class="CustomerName">
+                <strong>Customer:</strong>
+                <p>@Model.Deal.Customer</p>
+            </div>
+
+            <div class="Divider"></div>
+
+            <div class="DealDescription">
+                <strong>Description:</strong>
+                <p>@Model.Deal.Description</p>
+            </div>
         </div>
-        
-        <div class="Divider"></div>
-        <div class="CustomerName">
-            <strong>Customer:</strong>
-            <p>@Model.Deal.Customer</p>
-        </div>
-    
-        <div class="Divider"></div>
-        
-        <div class="DealDescription">
-            <strong>Description:</strong>
-            <p>@Model.Deal.Description</p>
-        </div>
-      </div>
 
         @if (selectedRequirement is not null)
         {
@@ -202,7 +223,7 @@
                         <button type="button" class="AddModuleBtn" onclick="document.getElementById('addModuleModal').showModal()" aria-label="Add modules">+</button>
                     }
                 </div>
-                    
+
                 <div class="ModulesList">
                     @foreach (var module in selectedRequirement.Modules)
                     {
@@ -224,7 +245,7 @@
                         </div>
                     }
                 </div>
-                
+
                 @if (User.IsInRole(role: "Developer"))
                 {
                     var availableModules = Model.AvailableModules.Where(module => !selectedRequirement.Modules.Any(selected => selected.Id == module.Id)).ToList();
@@ -275,4 +296,3 @@
         }
     </div>
 </div>
-
