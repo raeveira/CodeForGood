@@ -6,6 +6,8 @@ using Application.Messages;
 using Application.Requirements;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
+using Presentation.Hubs;
 using Presentation.Models;
 using static System.Runtime.InteropServices.JavaScript.JSType;
 
@@ -18,13 +20,15 @@ public class HomeController : Controller
     private readonly IRequirementService requirementService;
     private readonly IMessageService messageService;
     private readonly IModuleRepository moduleRepository;
+    private readonly IHubContext<MessageHub> messageHub;
 
-    public HomeController(IDealService dealService, IRequirementService requirementService, IMessageService messageService, IModuleRepository moduleRepository)
+    public HomeController(IDealService dealService, IRequirementService requirementService, IMessageService messageService, IModuleRepository moduleRepository, IHubContext<MessageHub> messageHub)
     {
         this.dealService = dealService;
         this.requirementService = requirementService;
         this.messageService = messageService;
         this.moduleRepository = moduleRepository;
+        this.messageHub = messageHub;
     }
 
     public IActionResult Index(Guid? dealId, Guid? requirementId, bool showCreateDealModal = false, bool showCreateRequirementModal = false, bool showUpdateRequirementModal = false,     bool showUpdateDealModal = false, string? sort = null)
@@ -94,7 +98,7 @@ public class HomeController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult SendMessage(Guid dealId, Guid requirementId, string messageText)
+    public async Task<IActionResult> SendMessage(Guid dealId, Guid requirementId, string messageText)
     {
         RequirementResponseDto? requirement = requirementService.GetRequirementById(requirementId);
         if (dealService.GetById(dealId) is null || requirement is null || requirement.DealId != dealId)
@@ -124,16 +128,22 @@ public class HomeController : Controller
             messageService.SendMessage(requirementId, author, text);
         }
 
+        MessageResponseDto newMessage = messageService.GetMessagesForRequirement(requirementId)
+            .LastOrDefault()
+            ?? throw new InvalidOperationException("The sent message could not be retrieved.");
+        await messageHub.Clients.Group(MessageHub.GetGroupName(requirementId))
+            .SendAsync("MessageReceived", newMessage);
+
         return RedirectToAction("Index", new { dealId, requirementId });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> DeleteMessage(Guid dealId, Guid requirementId, Guid messageId)
+    public async Task<IActionResult> DeleteMessage(Guid dealId, Guid requirementId, Guid messageId)
     {
         RequirementResponseDto? requirement = requirementService.GetRequirementById(requirementId);
         if (dealService.GetById(dealId) is null || requirement is null || requirement.DealId != dealId)
-            return Task.FromResult<IActionResult>(NotFound());
+            return NotFound();
 
         string result = string.Empty;
 
@@ -149,15 +159,17 @@ public class HomeController : Controller
         if (!string.IsNullOrEmpty(result))
         {
             TempData["ChatSuccess"] = result;
+            await messageHub.Clients.Group(MessageHub.GetGroupName(requirementId))
+                .SendAsync("MessageDeleted", messageId);
         }
 
-        return Task.FromResult<IActionResult>(RedirectToAction("Index", new { dealId, requirementId }));
+        return RedirectToAction("Index", new { dealId, requirementId });
     }
 
     [HttpPost]
     [Authorize(Roles = "Sales")]
     [ValidateAntiForgeryToken]
-    public IActionResult AdaptDeadline(Guid dealId, Guid requirementId, Guid messageId)
+    public async Task<IActionResult> AdaptDeadline(Guid dealId, Guid requirementId, Guid messageId)
     {
         DealResponseDto? deal = dealService.GetById(dealId);
         RequirementResponseDto? requirement = requirementService.GetRequirementById(requirementId);
@@ -174,6 +186,10 @@ public class HomeController : Controller
         dealService.UpdateDealDetails(dealId, deal.Title, deal.Customer, deal.Description, deadline);
         requirementService.UpdateDeadline(requirementId, deadline);
         messageService.AdaptDeadlineRequest(messageId);
+        MessageResponseDto updatedMessage = messageService.GetMessageById(messageId)
+            ?? throw new InvalidOperationException($"Message with ID {messageId} not found after adapting its deadline.");
+        await messageHub.Clients.Group(MessageHub.GetGroupName(requirementId))
+            .SendAsync("MessageUpdated", updatedMessage);
         return RedirectToAction("Index", new { dealId, requirementId });
     }
 
