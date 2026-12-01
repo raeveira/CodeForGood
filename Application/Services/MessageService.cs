@@ -2,11 +2,28 @@ namespace Application.Messages;
 
 internal sealed class MessageService(IMessageRepository messageRepository) : IMessageService
 {
-    public IReadOnlyList<MessageResponseDto> GetMessagesForRequirement(Guid requirementId)
+    public MessagePageResponseDto GetPageForRequirement(Guid requirementId, int pageSize, DateTime? beforeSentAt = null, Guid? beforeMessageId = null)
     {
-        IReadOnlyList<Message> messages = messageRepository.GetByRequirementId(requirementId);
-        return messages.Select(ConvertToDto).ToList();
+        if (pageSize <= 0)
+            throw new ArgumentOutOfRangeException(nameof(pageSize), "Page size must be greater than zero.");
+        if (beforeSentAt.HasValue != beforeMessageId.HasValue)
+            throw new ArgumentException("Both message cursor values must be provided together.");
+
+        IReadOnlyList<Message> messages = messageRepository.GetPageByRequirementId(
+            requirementId,
+            beforeSentAt,
+            beforeMessageId,
+            pageSize + 1);
+        return new MessagePageResponseDto(
+            messages.Take(pageSize).Select(ConvertToDto).ToList(),
+            messages.Count > pageSize);
     }
+
+    public Guid? GetLatestIncomingMessageId(Guid requirementId, string currentAuthor) =>
+        messageRepository.GetLatestIncomingMessageId(requirementId, currentAuthor);
+
+    public bool HasPendingDeadlineRequest(Guid requirementId) =>
+        messageRepository.HasPendingDeadlineRequest(requirementId);
 
     public MessageResponseDto? GetMessageById(Guid messageId)
     {
@@ -14,15 +31,18 @@ internal sealed class MessageService(IMessageRepository messageRepository) : IMe
         return message is null ? null : ConvertToDto(message);
     }
 
-    public void SendMessage(Guid requirementId, string author, string text)
+    public MessageResponseDto SendMessage(Guid requirementId, string author, string text)
     {
         Message newMessage = Message.Create(requirementId, author, text);
         messageRepository.Add(newMessage);
+        return ConvertToDto(newMessage);
     }
 
-    public void SendDeadlineRequest(Guid requirementId, string author, DateOnly deadline)
+    public MessageResponseDto SendDeadlineRequest(Guid requirementId, string author, DateOnly deadline)
     {
-        messageRepository.Add(Message.CreateDeadlineRequest(requirementId, author, deadline));
+        Message message = Message.CreateDeadlineRequest(requirementId, author, deadline);
+        messageRepository.Add(message);
+        return ConvertToDto(message);
     }
 
     public void AdaptDeadlineRequest(Guid messageId)

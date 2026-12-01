@@ -141,7 +141,7 @@
         
         @if (Model.SelectedDeal is not null) 
         { 
-            <partial name="_DealDetails" model="new DealDetailsViewModel(Model.SelectedDeal, Model.RequirementsForDeal, Model.SelectedRequirement, Model.MessagesForRequirement, Model.RequirementAttention, Model.AvailableModules)" />
+            <partial name="_DealDetails" model="new DealDetailsViewModel(Model.SelectedDeal, Model.RequirementsForDeal, Model.SelectedRequirement, Model.MessagesForRequirement, Model.HasOlderMessages, Model.RequirementAttention, Model.AvailableModules)" />
         }
         
     </div>
