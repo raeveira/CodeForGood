@@ -170,7 +170,9 @@ dotnet build CodeForGood.slnx
 - [Project structure and setup](#architecture)
 - [Configuration](#configuration)
 - [Usage](#usage)
-- [Handover document](HANDOVER.md)
+- [Design document](Documents/design-document.md)
+- [Technical design document](Documents/technical-design.md)
+- [Proposed database design](Documents/database-design.md)
 
 ## Roadmap
 
