@@ -128,6 +128,33 @@ public class HomeController : Controller
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> DeleteMessage(Guid dealId, Guid requirementId, Guid messageId)
+    {
+        RequirementResponseDto? requirement = requirementService.GetRequirementById(requirementId);
+        if (dealService.GetById(dealId) is null || requirement is null || requirement.DealId != dealId)
+            return Task.FromResult<IActionResult>(NotFound());
+
+        string result = string.Empty;
+
+        string author = User.Identity?.Name ?? "Anonymous";
+        try
+        {
+            result = messageService.DeleteMessage(messageId, author);
+        }
+        catch (InvalidOperationException ex)
+        {
+            TempData["ChatError"] = ex.Message;
+        }
+        if (!string.IsNullOrEmpty(result))
+        {
+            TempData["ChatSuccess"] = result;
+        }
+
+        return Task.FromResult<IActionResult>(RedirectToAction("Index", new { dealId, requirementId }));
+    }
+
+    [HttpPost]
     [Authorize(Roles = "Sales")]
     [ValidateAntiForgeryToken]
     public IActionResult AdaptDeadline(Guid dealId, Guid requirementId, Guid messageId)

@@ -589,26 +589,72 @@
     background-color: #F0F2F5;
 }
 
+.message-options {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease;
+}
+
+.ChatMessage:hover .message-options {
+    opacity: 1;
+    visibility: visible;
+}
+
+.DeleteMessage {
+    background: transparent;
+    border: none;
+    color: #ef4444;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 6px;
+    font-size: 1rem;
+    margin-right: 0.5rem;
+    aspect-ratio: 1 / 1;
+    width: 2rem;
+    height: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.DeleteMessage:hover {
+    background-color: rgba(239, 68, 68, 0.15);
+}
+
+.DeleteMessage img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: invert(27%) sepia(91%) saturate(2000%) hue-rotate(343deg) brightness(97%) contrast(96%);
+}
 .MessageHeader {
     display: flex;
     align-items: baseline;
     margin-bottom: 0.35rem;
     gap: 0.5rem;
+    justify-content: space-between;
 }
 
-.MessageHeader strong {
+.MessageInformation strong {
     color: #000000;
     font-weight: 700;
     font-size: 0.95rem;
     flex-shrink: 0;
 }
 
-.MessageHeader time {
+.MessageInformation time {
     color: #99A3B3;
     font-size: 0.8rem;
     flex-shrink: 0;
 }
 
+.MessageInformation {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+}
 .ChatMessage p {
     margin: 0;
     color: #36393F;

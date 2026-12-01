@@ -33,23 +33,31 @@ internal sealed class MessageService(IMessageRepository messageRepository) : IMe
         messageRepository.Update(message);
     }
 
-    public void UpdateMessage(Guid messageId, string newText)
+    public void UpdateMessage(Guid messageId, string newText, string author)
     {
         Message? message = messageRepository.GetById(messageId);
         if (message is null)
             throw new InvalidOperationException($"Message with ID {messageId} not found.");
+
+        if (message.Author != author)
+            throw new InvalidOperationException($"Author with name {author} is not allowed to update this message.");
 
         message.UpdateText(newText);
         messageRepository.Update(message);
     }
 
-    public void DeleteMessage(Guid messageId)
+    public string DeleteMessage(Guid messageId, string author)
     {
         Message? message = messageRepository.GetById(messageId);
         if (message is null)
             throw new InvalidOperationException($"Message with ID {messageId} not found.");
 
+        if (!message.Author.Equals(author, StringComparison.CurrentCultureIgnoreCase))
+            throw new InvalidOperationException($"You are not allowed to delete this message.");
+
         messageRepository.Remove(message);
+
+        return "Message deleted successfully.";
     }
 
     private static MessageResponseDto ConvertToDto(Message message)
