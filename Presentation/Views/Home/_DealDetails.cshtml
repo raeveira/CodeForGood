@@ -1,4 +1,5 @@
 @using Presentation.Models
+@using Application.Deals
 @using Application.Modules
 @model DealDetailsViewModel
 @{
@@ -203,7 +204,19 @@
                         </form>
                     </div>
                 }
-                <p><strong>Status:</strong> @Model.Deal.Status</p>
+                <p><strong>Status:</strong> <span class="DealStatus Status-@Model.Deal.Status.Replace(" ", string.Empty, StringComparison.Ordinal)">@Model.Deal.Status</span></p>
+                <form method="post" asp-action="ChangeStatus" class="DealStatusForm">
+                    <input type="hidden" name="dealId" value="@dealId" />
+                    <input type="hidden" name="requirementId" value="@selectedRequirement?.Id" />
+                    <label for="dealStatus">Change status</label>
+                    <select id="dealStatus" name="status">
+                        @foreach (Application.Deals.EDealStatus status in Enum.GetValues<Application.Deals.EDealStatus>())
+                        {
+                            <option value="@status" class="DealStatus Status-@status.ToLabel().Replace(" ", string.Empty, StringComparison.Ordinal)" selected="@(Model.Deal.Status == status.ToLabel() ? "selected" : null)">@status.ToLabel()</option>
+                        }
+                    </select>
+                    <button class="DealActionBtn" type="submit">Change status</button>
+                </form>
                 <p><strong>Estimated Deadline:</strong> @Model.Deal.EstimatedDeadline.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture)</p>
                 <p><strong>Created at:</strong> @Model.Deal.CreatedAt.ToString("HH:mm - dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture)</p>
             </div>
