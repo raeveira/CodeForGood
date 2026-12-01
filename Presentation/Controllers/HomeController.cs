@@ -99,6 +99,19 @@ public class HomeController : Controller
         return View(viewModel);
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult ChangeStatus(Guid dealId, EDealStatus? status, Guid? requirementId)
+    {
+        if (status is null || !Enum.IsDefined(status.Value))
+            return BadRequest();
+        if (dealService.GetById(dealId) is null)
+            return NotFound();
+
+        dealService.ChangeStatus(dealId, status.Value);
+        return RedirectToAction(nameof(Index), new { dealId, requirementId });
+    }
+
     [HttpGet]
     public IActionResult LoadOlderMessages(Guid requirementId, DateTime? beforeSentAt, Guid? beforeMessageId)
     {

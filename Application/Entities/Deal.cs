@@ -49,51 +49,11 @@ public sealed class Deal
         EstimatedDeadline = estimatedDeadline;
     }
 
-    public void StartProgress()
+    public void ChangeStatus(EDealStatus status)
     {
-        if (Status != EDealStatus.TalkingStage)
-            throw new InvalidOperationException("Only a deal in the talking stage can be started.");
+        if (!Enum.IsDefined(status))
+            throw new ArgumentOutOfRangeException(nameof(status));
 
-        Status = EDealStatus.DiscussionStage;
-    }
-
-    public void Complete()
-    {
-        if (Status != EDealStatus.DiscussionStage)
-            throw new InvalidOperationException("Only a deal in the discussion stage can be completed.");
-
-        Status = EDealStatus.OpenForDevelopment;
-    }
-
-    public void StartDevelopment()
-    {
-        if (Status != EDealStatus.OpenForDevelopment)
-            throw new InvalidOperationException("Only a deal open for development can be started.");
-
-        Status = EDealStatus.InDevelopment;
-    }
-
-    public void CompleteDevelopment()
-    {
-        if (Status != EDealStatus.InDevelopment)
-            throw new InvalidOperationException("Only a deal in development can be completed.");
-
-        Status = EDealStatus.AwaitingApproval;
-    }
-
-    public void Approve()
-    {
-        if (Status != EDealStatus.AwaitingApproval)
-            throw new InvalidOperationException("Only a deal awaiting approval can be approved.");
-
-        Status = EDealStatus.Completed;
-    }
-
-    public void Archive()
-    {
-        if (Status != EDealStatus.Completed)
-            throw new InvalidOperationException("Only a completed deal can be archived.");
-
-        Status = EDealStatus.Archived;
+        Status = status;
     }
 }
