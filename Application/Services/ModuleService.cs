@@ -31,6 +31,14 @@ public class ModuleService
 
     public void Add(string name, EIntegrationComplexity complexity)
     {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new Exception("Module name cannot be empty");
+        }
+        if (!Enum.IsDefined(complexity))
+        {
+            throw new Exception("Module complexity is not valid");
+        }
         Module module = Module.Create(name, complexity);
         _modulesRepository.Add(module);
     }
@@ -45,7 +53,7 @@ public class ModuleService
         module.Update(name, complexity);
         _modulesRepository.Update(module);
     }
-    
+
     public void Delete(Guid id)
     {
         Module? module = _modulesRepository.GetById(id);
