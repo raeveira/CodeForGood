@@ -17,6 +17,8 @@ public sealed class ModuleInput
 public sealed class ModulesViewModel
 {
     public IReadOnlyList<Module> Modules { get; init; } = [];
+    public int CurrentPage { get; init; } = 1;
+    public int TotalPages { get; init; } = 1;
     public ModuleInput Form { get; init; } = new();
     public Guid? EditingId { get; init; }
     public bool ShowModal { get; init; }

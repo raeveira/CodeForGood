@@ -10,11 +10,12 @@ namespace Presentation.Controllers;
 [Route("modules")]
 public class ModulesController(ModuleService moduleService) : Controller
 {
+    private const int ModulesPerPage = 12;
+
     [HttpGet("")]
-    public IActionResult Index()
+    public IActionResult Index(int page = 1)
     {
-        IReadOnlyList<Module> modules = moduleService.GetAll();
-        return View(new ModulesViewModel { Modules = modules });
+        return View(Page(page: page));
     }
 
     [HttpPost("create")]
@@ -65,11 +66,20 @@ public class ModulesController(ModuleService moduleService) : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    private ModulesViewModel Page(ModuleInput input, Guid? id = null) => new()
+    private ModulesViewModel Page(ModuleInput? input = null, Guid? id = null, int page = 1)
     {
-        Modules = moduleService.GetAll(),
-        Form = input,
-        EditingId = id,
-        ShowModal = true
-    };
+        IReadOnlyList<Module> allModules = moduleService.GetAll();
+        int totalPages = Math.Max(1, (int)Math.Ceiling(allModules.Count / (double)ModulesPerPage));
+        int currentPage = Math.Clamp(page, 1, totalPages);
+
+        return new ModulesViewModel
+        {
+            Modules = allModules.Skip((currentPage - 1) * ModulesPerPage).Take(ModulesPerPage).ToList(),
+            CurrentPage = currentPage,
+            TotalPages = totalPages,
+            Form = input ?? new ModuleInput(),
+            EditingId = id,
+            ShowModal = input is not null
+        };
+    }
 }

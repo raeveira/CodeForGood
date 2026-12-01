@@ -95,16 +95,21 @@
                     <span>@selectedRequirement.Priority</span>
                 </div>
 
+                <p id="messageHistoryStatus" class="text-muted" role="status" hidden></p>
                 <div class="MessageList"
                      data-requirement-id="@selectedRequirement.Id"
                      data-deal-id="@dealId"
                      data-current-user="@User.Identity?.Name"
                      data-current-user-role="@(User.IsInRole("Sales") ? "Sales" : "Developer")"
+                     data-has-older-messages="@Model.HasOlderMessages.ToString().ToLowerInvariant()"
+                     data-history-url="@Url.Action("LoadOlderMessages", "Home")"
                      data-delete-url="@Url.Action("DeleteMessage", "Home")"
                      data-adapt-url="@Url.Action("AdaptDeadline", "Home")">
                     @foreach (Application.Messages.MessageResponseDto chatMessage in selectedMessages)
                     {
-                        <div class="ChatMessage @(chatMessage.Author.Equals(value: "Sales", comparisonType: StringComparison.Ordinal) ? "FromSales" : "FromDeveloper")">
+                        <div class="ChatMessage @(chatMessage.Author.Equals(value: "Sales", comparisonType: StringComparison.OrdinalIgnoreCase) ? "FromSales" : "FromDeveloper")"
+                             data-message-id="@chatMessage.Id"
+                             data-sent-at="@chatMessage.SentAt.ToString("O", System.Globalization.CultureInfo.InvariantCulture)">
                             <div class="MessageHeader">
                                 <div class="MessageInformation">
                                     <strong>@chatMessage.Author</strong>

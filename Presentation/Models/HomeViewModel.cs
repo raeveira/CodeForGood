@@ -11,6 +11,7 @@ public record HomeViewModel(
     IReadOnlyList<RequirementResponseDto> RequirementsForDeal,
     RequirementResponseDto? SelectedRequirement,
     IReadOnlyList<MessageResponseDto> MessagesForRequirement,
+    bool HasOlderMessages,
     IReadOnlyList<DealSortOption> SortOptions,
     string ActiveSort,
     IReadOnlyDictionary<Guid, AttentionInfo> DealAttention,

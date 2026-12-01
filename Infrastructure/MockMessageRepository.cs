@@ -54,10 +54,36 @@ public class MockMessageRepository(IRequirementRepository requirementRepository)
 
     public IReadOnlyList<Message> GetAll() => messages;
 
-    public IReadOnlyList<Message> GetByRequirementId(Guid requirementId)
+    public IReadOnlyList<Message> GetPageByRequirementId(Guid requirementId, DateTime? beforeSentAt, Guid? beforeMessageId, int limit)
     {
-        return messages.Where(message => message.RequirementId == requirementId).ToList();
+        IEnumerable<Message> query = messages.Where(message => message.RequirementId == requirementId);
+        if (beforeSentAt is DateTime cursorSentAt && beforeMessageId is Guid cursorMessageId)
+        {
+            query = query.Where(message =>
+                message.SentAt < cursorSentAt
+                || (message.SentAt == cursorSentAt && message.Id.CompareTo(cursorMessageId) < 0));
+        }
+
+        return query
+            .OrderByDescending(message => message.SentAt)
+            .ThenByDescending(message => message.Id)
+            .Take(limit)
+            .ToList();
     }
+
+    public Guid? GetLatestIncomingMessageId(Guid requirementId, string currentAuthor) =>
+        messages
+            .Where(message => message.RequirementId == requirementId
+                && !string.Equals(message.Author, currentAuthor, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(message => message.SentAt)
+            .ThenByDescending(message => message.Id)
+            .Select(message => (Guid?)message.Id)
+            .FirstOrDefault();
+
+    public bool HasPendingDeadlineRequest(Guid requirementId) =>
+        messages.Any(message => message.RequirementId == requirementId
+            && message.RequestedDeadline is not null
+            && !message.DeadlineAdapted);
 
     public Message? GetById(Guid messageId) => messages.FirstOrDefault(message => message.Id == messageId);
 

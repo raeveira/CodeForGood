@@ -7,6 +7,7 @@ public record DealDetailsViewModel(
     IReadOnlyList<RequirementResponseDto> Requirements,
     RequirementResponseDto? SelectedRequirement,
     IReadOnlyList<MessageResponseDto> Messages,
+    bool HasOlderMessages,
     IReadOnlyDictionary<Guid, Presentation.Models.AttentionInfo> RequirementAttention,
     IReadOnlyList<Module> AvailableModules
 );

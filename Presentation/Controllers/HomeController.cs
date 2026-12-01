@@ -16,6 +16,8 @@ namespace Presentation.Controllers;
 [Authorize]
 public class HomeController : Controller
 {
+    private const int MessagePageSize = 20;
+
     private readonly IDealService dealService;
     private readonly IRequirementService requirementService;
     private readonly IMessageService messageService;
@@ -51,9 +53,10 @@ public class HomeController : Controller
         if (selectedRequirement is not null && selectedRequirement.DealId != selectedDeal?.Id)
             return NotFound();
 
-        IReadOnlyList<MessageResponseDto> messagesForRequirement = selectedRequirement is null
-            ? new List<MessageResponseDto>()
-            : messageService.GetMessagesForRequirement(selectedRequirement.Id);
+        MessagePageResponseDto? selectedMessagePage = selectedRequirement is null
+            ? null
+            : messageService.GetPageForRequirement(selectedRequirement.Id, MessagePageSize);
+        IReadOnlyList<MessageResponseDto> messagesForRequirement = selectedMessagePage?.Messages.Reverse().ToList() ?? [];
 
         IReadOnlyList<DealSortOption> sortOptions = DealSortOption.GetAll();
         string? requestedSort = sort ?? Request.Cookies["dealSort"];
@@ -67,12 +70,11 @@ public class HomeController : Controller
             bool dealPending = false;
             foreach (RequirementResponseDto requirement in requirementService.GetRequirementsForDeal(deal.Id))
             {
-                IReadOnlyList<MessageResponseDto> messages = messageService.GetMessagesForRequirement(requirement.Id);
                 List<string> events = [$"requirement:{requirement.Id}"];
-                events.AddRange(messages
-                    .Where(message => !string.Equals(message.Author, User.Identity?.Name, StringComparison.OrdinalIgnoreCase))
-                    .Select(message => $"message:{message.Id}"));
-                bool pending = User.IsInRole("Sales") && messages.Any(message => message.RequestedDeadline is not null && !message.DeadlineAdapted);
+                Guid? latestIncomingMessageId = messageService.GetLatestIncomingMessageId(requirement.Id, User.Identity?.Name ?? "");
+                if (latestIncomingMessageId is Guid messageId)
+                    events.Add($"message:{messageId}");
+                bool pending = User.IsInRole("Sales") && messageService.HasPendingDeadlineRequest(requirement.Id);
                 requirementAttention[requirement.Id] = new AttentionInfo(events, pending);
                 dealEvents.AddRange(events);
                 dealPending |= pending;
@@ -86,6 +88,7 @@ public class HomeController : Controller
             requirementsForDeal,
             selectedRequirement,
             messagesForRequirement,
+            selectedMessagePage?.HasMore ?? false,
             sortOptions,
             activeSort.Key,
             dealAttention,
@@ -94,6 +97,25 @@ public class HomeController : Controller
         );
 
         return View(viewModel);
+    }
+
+    [HttpGet]
+    public IActionResult LoadOlderMessages(Guid requirementId, DateTime? beforeSentAt, Guid? beforeMessageId)
+    {
+        if (beforeSentAt.HasValue != beforeMessageId.HasValue)
+            return BadRequest();
+
+        if (requirementService.GetRequirementById(requirementId) is null)
+            return NotFound();
+
+        if (!beforeSentAt.HasValue || !beforeMessageId.HasValue)
+            return BadRequest();
+
+        return Json(messageService.GetPageForRequirement(
+            requirementId,
+            MessagePageSize,
+            beforeSentAt,
+            beforeMessageId));
     }
 
     [HttpPost]
@@ -111,6 +133,7 @@ public class HomeController : Controller
 
         string author = User.Identity?.Name ?? "Anonymous";
         string text = messageText.Trim();
+        MessageResponseDto newMessage;
         if (text.StartsWith('/'))
         {
             string[] parts = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -121,16 +144,13 @@ public class HomeController : Controller
                 TempData["ChatError"] = "Developers can request a future or current date using /deadline YYYY-MM-DD.";
                 return RedirectToAction("Index", new { dealId, requirementId });
             }
-            messageService.SendDeadlineRequest(requirementId, author, deadline);
+            newMessage = messageService.SendDeadlineRequest(requirementId, author, deadline);
         }
         else
         {
-            messageService.SendMessage(requirementId, author, text);
+            newMessage = messageService.SendMessage(requirementId, author, text);
         }
 
-        MessageResponseDto newMessage = messageService.GetMessagesForRequirement(requirementId)
-            .LastOrDefault()
-            ?? throw new InvalidOperationException("The sent message could not be retrieved.");
         await messageHub.Clients.Group(MessageHub.GetGroupName(requirementId))
             .SendAsync("MessageReceived", newMessage);
 

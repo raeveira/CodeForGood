@@ -8,12 +8,9 @@
     const currentUserRole = messageList.dataset.currentUserRole;
     const antiForgeryToken = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
     const connectionStatus = document.getElementById('messageConnectionStatus');
-
-    if (!window.signalR) {
-        connectionStatus.textContent = 'Live updates are unavailable. Reload the page to try again.';
-        connectionStatus.hidden = false;
-        return;
-    }
+    const historyStatus = document.getElementById('messageHistoryStatus');
+    let hasOlderMessages = messageList.dataset.hasOlderMessages === 'true';
+    let loadingOlderMessages = false;
 
     function addHiddenInput(form, name, value) {
         const input = document.createElement('input');
@@ -29,8 +26,9 @@
 
     function createMessageElement(message) {
         const wrapper = document.createElement('div');
-        wrapper.className = `ChatMessage ${message.author === 'Sales' ? 'FromSales' : 'FromDeveloper'}`;
+        wrapper.className = `ChatMessage ${message.author.toLowerCase() === 'sales' ? 'FromSales' : 'FromDeveloper'}`;
         wrapper.dataset.messageId = message.id;
+        wrapper.dataset.sentAt = message.sentAt;
 
         const header = document.createElement('div');
         header.className = 'MessageHeader';
@@ -107,6 +105,79 @@
         console.error('Realtime chat connection failed.', error);
         connectionStatus.textContent = 'Live updates are unavailable. Reload the page to try again.';
         connectionStatus.hidden = false;
+    }
+
+    function showHistoryError(error) {
+        console.error('Unable to load older messages.', error);
+        historyStatus.textContent = 'Older messages could not be loaded. Scroll up to retry.';
+        historyStatus.hidden = false;
+    }
+
+    async function loadOlderMessages() {
+        if (loadingOlderMessages || !hasOlderMessages) return 0;
+
+        const oldestMessage = messageList.querySelector('.ChatMessage');
+        if (!oldestMessage) return 0;
+
+        loadingOlderMessages = true;
+        historyStatus.textContent = 'Loading older messages...';
+        historyStatus.hidden = false;
+        try {
+            const url = new URL(messageList.dataset.historyUrl, window.location.href);
+            url.searchParams.set('requirementId', requirementId);
+            url.searchParams.set('beforeSentAt', oldestMessage.dataset.sentAt);
+            url.searchParams.set('beforeMessageId', oldestMessage.dataset.messageId);
+
+            const response = await fetch(url, {
+                headers: { Accept: 'application/json' },
+                credentials: 'same-origin'
+            });
+            if (!response.ok) throw new Error(`Loading older messages failed with status ${response.status}.`);
+
+            const page = await response.json();
+            if (!Array.isArray(page.messages) || typeof page.hasMore !== 'boolean') {
+                throw new Error('The server returned an invalid message page.');
+            }
+
+            const previousHeight = messageList.scrollHeight;
+            const previousScrollTop = messageList.scrollTop;
+            const fragment = document.createDocumentFragment();
+            for (const message of page.messages.slice().reverse()) {
+                if (!messageList.querySelector(`[data-message-id="${message.id}"]`)) {
+                    fragment.append(createMessageElement(message));
+                }
+            }
+
+            removeEmptyMessage();
+            const firstMessage = messageList.querySelector('.ChatMessage');
+            if (firstMessage) messageList.insertBefore(fragment, firstMessage);
+            else messageList.append(fragment);
+
+            hasOlderMessages = page.hasMore;
+            messageList.dataset.hasOlderMessages = String(hasOlderMessages);
+            messageList.scrollTop = previousScrollTop + messageList.scrollHeight - previousHeight;
+            historyStatus.hidden = true;
+            return page.messages.length;
+        } finally {
+            loadingOlderMessages = false;
+        }
+    }
+
+    async function fillMessageViewport() {
+        while (hasOlderMessages && messageList.scrollHeight <= messageList.clientHeight) {
+            if (await loadOlderMessages() === 0) break;
+        }
+    }
+
+    messageList.addEventListener('scroll', () => {
+        if (messageList.scrollTop <= 80) loadOlderMessages().catch(showHistoryError);
+    });
+    messageList.scrollTop = messageList.scrollHeight;
+    fillMessageViewport().catch(showHistoryError);
+
+    if (!window.signalR) {
+        showConnectionError(new Error('SignalR client library could not be loaded.'));
+        return;
     }
 
     const connection = new signalR.HubConnectionBuilder()
