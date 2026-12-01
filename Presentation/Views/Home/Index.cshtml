@@ -151,4 +151,9 @@
 @section Scripts {
     <script src="~/js/deals-attention.js" asp-append-version="true"></script>
     <script src="~/js/chat-commands.js" asp-append-version="true"></script>
+    @if (Model.SelectedRequirement is not null)
+    {
+        <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@@10.0.0/dist/browser/signalr.min.js"></script>
+        <script src="~/js/message-chat.js" asp-append-version="true"></script>
+    }
 }

@@ -21,6 +21,7 @@ attention until adapted.
 
 Deals, requirements, messages, and requests currently use in-memory mock repositories
 and reset when the application restarts. Browser read state does not sync across devices.
+Messages in an open requirement chat are delivered in real time to other connected users.
 
 ## Modules
 
