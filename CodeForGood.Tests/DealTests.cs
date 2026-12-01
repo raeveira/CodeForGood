@@ -1,4 +1,4 @@
-using Application.Deals;
+﻿using Application.Deals;
 using Xunit;
 
 namespace CodeForGood.Tests;
@@ -98,83 +98,80 @@ public class DealStatusTests
     }
 
     [Fact]
-    public void StartProgress_ValidDeal_ChangesStatus()
+    public void ChangeStatus_ToDiscussionStage_ChangesStatus()
     {
         // Arrange
         Deal deal = CreateDeal();
 
         // Act
-        deal.StartProgress();
+        deal.ChangeStatus(EDealStatus.DiscussionStage);
 
         // Assert
         Assert.Equal(EDealStatus.DiscussionStage, deal.Status);
     }
 
     [Fact]
-    public void Complete_WithoutStarting_ThrowsInvalidOperationException()
+    public void ChangeStatus_ToOpenForDevelopment_ChangesStatus()
     {
         // Arrange
         Deal deal = CreateDeal();
 
         // Act
-        Action act = () => deal.Complete();
-
-        // Assert
-        Assert.Throws<InvalidOperationException>(act);
-    }
-
-    [Fact]
-    public void Complete_ValidDeal_OpensForDevelopment()
-    {
-        // Arrange
-        Deal deal = CreateDeal();
-        deal.StartProgress();
-
-        // Act
-        deal.Complete();
+        deal.ChangeStatus(EDealStatus.OpenForDevelopment);
 
         // Assert
         Assert.Equal(EDealStatus.OpenForDevelopment, deal.Status);
     }
 
     [Fact]
-    public void StartDevelopment_ValidDeal_ChangesStatus()
+    public void ChangeStatus_ToInDevelopment_ChangesStatus()
     {
         // Arrange
         Deal deal = CreateDeal();
-        deal.StartProgress();
-        deal.Complete();
 
         // Act
-        deal.StartDevelopment();
+        deal.ChangeStatus(EDealStatus.InDevelopment);
 
         // Assert
         Assert.Equal(EDealStatus.InDevelopment, deal.Status);
     }
 
     [Fact]
-    public void Approve_WithoutDevelopment_ThrowsInvalidOperationException()
+    public void ChangeStatus_ToCompleted_ChangesStatus()
     {
         // Arrange
         Deal deal = CreateDeal();
 
         // Act
-        Action act = () => deal.Approve();
+        deal.ChangeStatus(EDealStatus.Completed);
 
         // Assert
-        Assert.Throws<InvalidOperationException>(act);
+        Assert.Equal(EDealStatus.Completed, deal.Status);
     }
 
     [Fact]
-    public void Archive_IncompleteDeal_ThrowsInvalidOperationException()
+    public void ChangeStatus_ToArchived_ChangesStatus()
     {
         // Arrange
         Deal deal = CreateDeal();
 
         // Act
-        Action act = () => deal.Archive();
+        deal.ChangeStatus(EDealStatus.Archived);
 
         // Assert
-        Assert.Throws<InvalidOperationException>(act);
+        Assert.Equal(EDealStatus.Archived, deal.Status);
+    }
+
+    [Fact]
+    public void ChangeStatus_InvalidStatus_ThrowsArgumentOutOfRangeException()
+    {
+        // Arrange
+        Deal deal = CreateDeal();
+
+        // Act
+        Action act = () => deal.ChangeStatus((EDealStatus)999);
+
+        // Assert
+        Assert.Throws<ArgumentOutOfRangeException>(act);
     }
 }
