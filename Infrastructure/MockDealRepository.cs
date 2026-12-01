@@ -15,12 +15,11 @@ public class MockDealRepository : IDealRepository
         mockDeals.Add(webshop);
 
         Deal website = Deal.Create("Website", "Customer B", "Redesign of the company website.", new DateOnly(2027, 3, 15));
-        website.StartProgress();
+        website.ChangeStatus(EDealStatus.DiscussionStage);
         mockDeals.Add(website);
 
         Deal donations = Deal.Create("Donation Platform", "Customer C", "Platform for managing donations.", new DateOnly(2026, 12, 20));
-        donations.StartProgress();
-        donations.Complete();
+        donations.ChangeStatus(EDealStatus.OpenForDevelopment);
         mockDeals.Add(donations);
 
         return mockDeals;

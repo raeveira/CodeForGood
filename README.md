@@ -4,6 +4,7 @@
 
 The selected sort and status filters are saved in browser local storage. A cookie mirrors
 the sort choice so the server can render the list in the saved order on navigation.
+Sales and Developers can change a deal to any status from the Deal Information panel.
 
 ## Attention and deadline requests
 
