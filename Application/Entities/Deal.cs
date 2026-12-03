@@ -11,6 +11,22 @@ public sealed class Deal
     public EDealStatus Status { get; private set; }
     public DateTime CreatedAt { get; }
 
+    private Deal(Guid id, string title, string customer, string description, DateOnly estimatedDeadline, EDealStatus status, DateTime createdAt)
+    {
+        this.Id = id;
+        this.Title = title;
+        this.Customer = customer;
+        this.Description = description;
+        this.EstimatedDeadline = estimatedDeadline;
+        this.Status = status;
+        this.CreatedAt = createdAt;
+    }
+
+    public static Deal CreateFromDb(Guid id, string title, string customer, string description, DateOnly estimatedDeadline, EDealStatus status, DateTime createdAt)
+    {
+        return new Deal(id, title.Trim(), customer.Trim(), description?.Trim() ?? string.Empty, estimatedDeadline, status, createdAt);
+    }
+
     private Deal(string title, string customer, string description, DateOnly estimatedDeadline)
     {
         Id = Guid.NewGuid();
