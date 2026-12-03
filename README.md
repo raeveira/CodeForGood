@@ -1,128 +1,192 @@
 # Code for Good Sales to Dev
 
-## Deal list preferences
+<p align="center">
+  <strong>Bring sales and development together around every deal.</strong>
+  <br />
+  A shared workspace for managing deals, requirements, modules, and conversations.
+</p>
 
-The selected sort and status filters are saved in browser local storage. A cookie mirrors
-the sort choice so the server can render the list in the saved order on navigation.
-Sales and Developers can change a deal to any status from the Deal Information panel.
+<p align="center">
+  <img src="https://img.shields.io/badge/status-in%20development-yellow?style=flat-square" alt="Project status: in development" />
+  <img src="https://img.shields.io/badge/.NET-10.0-blue?style=flat-square" alt=".NET 10" />
+</p>
 
-## Attention and deadline requests
+<p align="center">
+  <a href="#overview">Overview</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#getting-started">Getting Started</a> ·
+  <a href="#documentation">Documentation</a>
+</p>
 
-Deals and requirements show an attention badge for new items and messages from the other role.
-Opening a deal marks the deal as seen; opening a requirement marks its messages and the
-requirement as seen. Read state is saved per signed-in username in the current browser.
-Indicators update on page navigation or reload.
-The modules library shows 12 modules per page. Requirement chats show the latest 20 messages
-and load older messages as you scroll to the top.
+---
 
-In a requirement chat, a developer can send `/deadline YYYY-MM-DD` to request a new
-deadline. Typing `/` shows the command suggestion; select it or press Enter to open
-a required date field. Use the calendar or enter a date, then press Send.
-Sales can choose **Adapt** on the request to update both the deal's expected
-end date and that requirement's deadline. A pending request continues to need Sales'
-attention until adapted.
+## Overview
 
-Deals, requirements, messages, and requests currently use in-memory mock repositories
-and reset when the application restarts. Browser read state does not sync across devices.
-Messages in an open requirement chat are delivered in real time to other connected users.
+Code for Good Sales to Dev is a web application for Sales and Developer teams to
+collaborate on customer deals. It connects deal details and requirements with
+requirement-specific chats and a reusable module library, keeping discussions
+and decisions alongside the work they concern.
 
-## Modules
+The application currently uses mock authentication and temporary data storage;
+it is intended for development and demonstration, not production use.
 
-Developers can create, edit and delete modules from the Modules page. Integration
-complexity describes the expected work: **Plug and play** is ready to use,
-**Configuration needed** requires setup, and **Custom integration** requires
-development work. Modules use an in-memory repository and reset on application restart.
-The current role-based login is a mock and is not production authentication.
-Developers can select multiple existing modules in the requirement details.
-Module renames are reflected on requirements; remove a module from every requirement
-before deleting it. The mock data includes five sample modules.
+## Preview
 
-## Getting started
+<p align="center">
+  <img src="application-screenshot.png" alt="Application interface preview" width="90%" />
+</p>
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## Features
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+| Feature | Description |
+| --- | --- |
+| Deals and statuses | View deals, sort and filter them, and change their status from Deal Information. |
+| Requirements | Sales can create, update, and delete requirements associated with a deal. |
+| Real-time chat | Discuss requirements in real time; older messages load when scrolling up. |
+| Deadline requests | Developers can request a deadline in chat; Sales can adapt the deal and requirement deadlines. |
+| Attention indicators | Deal and requirement badges highlight new items, messages, and pending deadline requests. |
+| Module library | Developers can manage reusable modules and add them to requirements. The library is paginated. |
 
-## Add your files
+## Technology Stack
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+| Category | Technology |
+| --- | --- |
+| Frontend | ASP.NET Core MVC, Razor views, JavaScript, CSS, Bootstrap |
+| Backend | C#, ASP.NET Core 10, SignalR |
+| Data | Database integration planned |
+| Infrastructure | Docker and Docker Compose; PostgreSQL is included in Compose but not yet connected |
+| Testing | No automated test project is currently included |
 
+## Architecture
+
+The application follows a layered structure:
+
+- **Presentation** contains MVC controllers, Razor views, static assets, and the SignalR hub.
+- **Application** contains entities, DTOs, service logic, and repository interfaces.
+- **Infrastructure** implements the repository interfaces.
+
+Controllers call application services, which use repository interfaces to access
+data. SignalR notifies connected clients about chat changes. Data currently
+resets when the application restarts; database integration is planned.
+
+### Project Structure
+
+```text
+CodeForGood/
+├── Application/         # Entities, services, DTOs, and interfaces
+├── Infrastructure/      # Repository implementations
+├── Presentation/        # MVC application, views, hub, and static assets
+├── CodeForGood.slnx
+├── Dockerfile
+├── docker-compose.yml
+└── README.md
 ```
-cd existing_repo
-git remote add origin https://git.fhict.nl/I596712/code-for-good-sales-to-dev.git
-git branch -M main
-git push -uf origin main
+
+## Getting Started
+
+### Prerequisites
+
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- Git
+- Docker and Docker Compose (optional, for the container setup)
+
+No database server is required for the local .NET setup.
+
+### Installation
+
+**1. Clone the repository**
+
+```bash
+git clone https://github.com/raeveira/CodeForGood.git
+cd CodeForGood
 ```
 
-## Integrate with your tools
+**2. Restore and build**
 
-* [Set up project integrations](https://git.fhict.nl/I596712/code-for-good-sales-to-dev/-/settings/integrations)
+```bash
+dotnet restore CodeForGood.slnx
+dotnet build CodeForGood.slnx
+```
 
-## Collaborate with your team
+**3. Run the application**
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+```bash
+dotnet run --project Presentation --launch-profile http
+```
 
-## Test and Deploy
+Open [http://localhost:5224](http://localhost:5224). Alternatively, use the
+`https` launch profile and open [https://localhost:7162](https://localhost:7162).
 
-Use the built-in continuous integration in GitLab.
+### Docker
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+```bash
+docker compose up --build
+```
 
-***
+Open [http://localhost:8080](http://localhost:8080). Compose also starts a
+PostgreSQL container. Stop the
+containers with `docker compose down`.
 
-# Editing this README
+## Configuration
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+| Setting | Description | Required |
+| --- | --- | --- |
+| `ASPNETCORE_ENVIRONMENT` | Sets the ASP.NET Core environment; launch profiles and Compose use `Development`. | No |
+| `ASPNETCORE_URLS` | Sets the listening URLs; the container listens on port 8080. | No |
+| `ConnectionStrings__DefaultConnection` | PostgreSQL connection string supplied by Compose; not currently used by the application. | No |
 
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+The Compose file contains a development-only PostgreSQL password. Do not use
+the sample credentials in production or commit real secrets.
 
 ## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+1. Sign in as **Sales** or **Developer**. This is a mock role-based login and
+   does not verify a password.
+2. Select a deal and then a requirement to view its chat. Select a status and
+   use **Change status** in Deal Information to update the deal.
+3. As a Developer, enter `/deadline YYYY-MM-DD` in a requirement chat to request
+   a deadline. Sales can select **Adapt** to update the deal and requirement
+   deadlines.
+4. As a Developer, open **Modules** to manage the module library or add existing
+   modules to a requirement. Remove a module from all requirements before deleting it.
+
+The module library shows 12 modules per page. Chats initially load the latest
+20 messages and fetch older messages as you scroll up. Sort and status filter
+preferences and attention read state are stored in the browser; read state does
+not sync across devices.
+
+## Testing
+
+There is currently no automated test project in the solution. To check that the
+application compiles, run:
+
+```bash
+dotnet build CodeForGood.slnx
+```
+
+## Documentation
+
+- [Project structure and setup](#architecture)
+- [Configuration](#configuration)
+- [Usage](#usage)
+- [Design document](Documents/design-document.md)
+- [Technical design document](Documents/technical-design.md)
+- [Proposed database design](Documents/database-design.md)
 
 ## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+
+Potential areas for future work includes production-ready authentication.
 
 ## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+1. Fork the repository and create a feature branch.
+2. Make and test your changes.
+3. Commit and push your branch.
+4. Open a pull request.
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+For larger changes, consider opening an issue first.
 
 ## License
-For open source projects, say how it is licensed.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+No project license is currently specified in the repository.
