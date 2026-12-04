@@ -1,12 +1,6 @@
-﻿using Application;
-using Application.Deals;
+﻿using Application.Deals;
 using Infrastructure.Data;
-using Infrastructure.Entities;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Net.NetworkInformation;
-using System.Text;
 using AppDeal = Application.Deals.Deal;
 using InfraDeal = Infrastructure.Entities.Deal;
 
@@ -15,6 +9,7 @@ namespace Infrastructure.Repositories
     internal class DealRepository
     {
         private readonly CodeForGoodContext _codeForGoodContext;
+
         public DealRepository(CodeForGoodContext codeForGoodContext)
         {
             _codeForGoodContext = codeForGoodContext;
@@ -70,7 +65,7 @@ namespace Infrastructure.Repositories
             var infraDeal = await _codeForGoodContext.Deals.FirstOrDefaultAsync(d => d.Id == appDeal.Id);
 
             if (infraDeal == null)
-                throw new Exception("Deal not found");
+                throw new Exception(nameof(appDeal));
 
             _codeForGoodContext.Deals.Remove(infraDeal);
             await _codeForGoodContext.SaveChangesAsync();

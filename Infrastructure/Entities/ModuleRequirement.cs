@@ -7,10 +7,10 @@ namespace Infrastructure.Entities
     public class ModuleRequirement
     {
         public Guid Id { get; set; }
-        public int ModuleId { get; set; }
-        public int RequirementId { get; set; }
+        public Guid ModuleId { get; set; }
+        public Guid RequirementId { get; set; }
 
-        public ModuleRequirement(Guid id, int moduleId, int requirementId)
+        public ModuleRequirement(Guid id, Guid moduleId, Guid requirementId)
         {
             Id = id;
             ModuleId = moduleId;
