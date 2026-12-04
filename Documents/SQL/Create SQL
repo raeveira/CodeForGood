@@ -1,0 +1,93 @@
+-- tables maken
+
+CREATE TABLE deal_statuses(
+id SERIAL PRIMARY KEY,
+status VARCHAR(255) UNIQUE
+);
+
+CREATE TABLE deals(
+int id SERIAL PRIMARY KEY,
+title VARCHAR(255) NOT NULL,
+customer VARCHAR(255) NOT NULL,
+description TEXT,
+estimated_deadline DATE,
+status INT NOT NULL REFERENCES deal_statuses(id),
+created_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE module_complexities(
+id SERIAL PRIMARY KEY,
+complexity VARCHAR(255) UNIQUE
+);
+
+CREATE TABLE modules(
+id SERIAL PRIMARY KEY,
+name VARCHAR(255) NOT NULL UNIQUE,
+complexity INT NOT NULL REFERENCES module_complexities(id) 
+);
+
+CREATE TABLE requirement_types(
+id SERIAL PRIMARY KEY,
+type VARCHAR(255) UNIQUE
+);
+
+CREATE TABLE requirement_priorities(
+id SERIAL PRIMARY KEY,
+priority VARCHAR(255) UNIQUE
+);
+
+CREATE TABLE requirements(
+id SERIAL PRIMARY KEY,
+deal_id INT NOT NULL REFERENCES deals(id),
+title VARCHAR(255) NOT NULL,
+description TEXT NOT NULL,
+type INT NOT NULL REFERENCES requirement_types(id),
+priority INT NOT NULL REFERENCES requirement_priorities(id),
+deadline DATE,
+
+UNIQUE (title, deal_id)
+);
+
+CREATE TABLE modules_requirements(
+id SERIAL PRIMARY KEY,
+module_id INT NOT NULL REFERENCES modules(id),
+requirement_id INT NOT NULL REFERENCES requirements(id),
+
+UNIQUE (module_id, requirement_id)
+);
+
+CREATE TABLE messages(
+id SERIAL PRIMARY KEY,
+requirement_id INTEGER NOT NULL REFERENCES requirements(id),
+author VARCHAR(255) NOT NULL,
+text TEXT NOT NULL,
+send_at TIMESTAMPTZ NOT NULL,
+requested_deadline DATE,
+deadline_adapted BOOL
+);
+
+-- enumeration seeding
+
+INSERT INTO deal_statuses (status) VALUES
+('TalkingStage'),
+('DiscussionStage'),
+('OpenForDevelopment'),
+('InDevelopment'),
+('AwaitingApproval'),
+('Completed'),
+('Archived');
+
+INSERT INTO module_complexities (complexity) VALUES
+('PlugAndPlay'),
+('ConfigurationNeeded'),
+('CustomIntegration');
+
+INSERT INTO requirement_types (type) VALUES
+('Functional'),
+('Technical'),
+('NonFunctional');
+
+INSERT INTO requirement_priorities (priority) VALUES
+('Low'),
+('Medium'),
+('High');
