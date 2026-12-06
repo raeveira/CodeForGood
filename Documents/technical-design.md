@@ -247,9 +247,9 @@ devices.
   its messages and module links.
 - Deadline adaptation updates the deal, requirement, and message through
   separate repository calls and is not atomic across those changes.
-- The xUnit test project includes PostgreSQL integration tests that run when a
-  test server is configured. See the [README](../README.md) for configuration,
-  build, startup, and test commands.
+- The xUnit test project includes PostgreSQL integration tests that run by
+  default and require a configured test server. See the [README](../README.md)
+  for configuration, build, startup, and test commands.
 
 ## 7. Source references
 

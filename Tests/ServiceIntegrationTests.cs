@@ -12,7 +12,7 @@ namespace CodeForGood.Tests;
 
 public class ServiceIntegrationTests
 {
-    [PostgreSqlFact]
+    [Fact]
     public async Task DealService_Create_PersistsForAnotherScope()
     {
         // Arrange
@@ -32,7 +32,7 @@ public class ServiceIntegrationTests
         Assert.Equal("Talking Stage", deal.Status);
     }
 
-    [PostgreSqlFact]
+    [Fact]
     public async Task ModuleService_Add_PersistsForAnotherScope()
     {
         // Arrange
@@ -49,7 +49,7 @@ public class ServiceIntegrationTests
         Assert.Equal(EIntegrationComplexity.CustomIntegration, module.Complexity);
     }
 
-    [PostgreSqlFact]
+    [Fact]
     public async Task RequirementService_UpdateModules_PersistsRelationship()
     {
         // Arrange
@@ -76,7 +76,7 @@ public class ServiceIntegrationTests
         Assert.Equal(moduleId, Assert.Single(saved.Modules).Id);
     }
 
-    [PostgreSqlFact]
+    [Fact]
     public async Task MessageService_SendDeadlineRequest_PersistsPendingRequest()
     {
         // Arrange
@@ -105,7 +105,7 @@ public class ServiceIntegrationTests
         Assert.Equal(saved.Id, savedMessages.GetLatestIncomingMessageId(requirementId, "Sales"));
     }
 
-    [PostgreSqlFact]
+    [Fact]
     public async Task MessageService_GetPage_WithEqualTimestamps_UsesIdAsCursor()
     {
         // Arrange
@@ -153,7 +153,7 @@ internal sealed class ServiceTestDatabase : IAsyncDisposable
 
     public static async Task<ServiceTestDatabase> CreateAsync()
     {
-        NpgsqlConnectionStringBuilder settings = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("CFG_TEST_POSTGRES"))
+        NpgsqlConnectionStringBuilder settings = new NpgsqlConnectionStringBuilder(TestDatabaseConfiguration.GetConnectionString())
         {
             Database = "postgres",
             Pooling = false

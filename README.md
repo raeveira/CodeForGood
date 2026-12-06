@@ -110,9 +110,24 @@ dotnet build CodeForGood.slnx
 
 **3. Configure and run the application**
 
-Create a PostgreSQL database and set `ConnectionStrings__DefaultConnection` to
-its connection string (for example via .NET user secrets or an environment
-variable). Do not commit credentials.
+Create a PostgreSQL database. The development appsettings provide a local
+connection without a password; configure credentials using .NET user secrets
+or an environment variable. Do not commit credentials.
+
+For the development PostgreSQL container, this PowerShell setup stores its
+configured password in user secrets for both the application and tests:
+
+```powershell
+docker compose up -d postgres
+$password = (docker compose exec -T postgres printenv POSTGRES_PASSWORD).Trim()
+$connection = "Host=localhost;Port=5432;Database=CodeForGood;Username=postgres;Password=$password"
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" $connection --project Presentation\Presentation.csproj
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" $connection --project Tests\CodeForGood.Tests.csproj
+Remove-Variable password, connection
+```
+
+An existing PostgreSQL volume may have a different password from the container
+environment; in that case, configure its actual password instead.
 
 ```bash
 dotnet run --project Presentation --launch-profile http
@@ -137,10 +152,13 @@ containers with `docker compose down`.
 | --- | --- | --- |
 | `ASPNETCORE_ENVIRONMENT` | Sets the ASP.NET Core environment; launch profiles and Compose use `Development`. | No |
 | `ASPNETCORE_URLS` | Sets the listening URLs; the container listens on port 8080. | No |
-| `ConnectionStrings__DefaultConnection` | PostgreSQL connection string. Compose supplies a development value. | Yes |
+| `ConnectionStrings__DefaultConnection` | PostgreSQL connection string. Compose supplies a development value; production must supply its own connection string through the environment or a secrets provider. | Yes |
 
 The Compose file contains a development-only PostgreSQL password. Do not use
 the sample credentials in production or commit real secrets.
+The base appsettings leave the production connection empty intentionally, so
+startup fails until it is configured. Local development defaults to localhost
+without a password and can be overridden with user secrets.
 
 ### Database setup
 
@@ -186,9 +204,13 @@ Run the tests with:
 dotnet test Tests/CodeForGood.Tests.csproj
 ```
 
-PostgreSQL integration tests are skipped unless `CFG_TEST_POSTGRES` contains a
-connection string to a test server. The configured user must be allowed to
-create and drop databases; each test creates and removes its own database.
+PostgreSQL integration tests run by default and require an available test
+server. They use the password-free localhost connection in
+`Tests/appsettings.json`, overridden by the test project's user secrets.
+`CFG_TEST_POSTGRES`, if set, overrides both; remove an old value before using
+user secrets. The configured user must be allowed to create and drop databases;
+each integration test creates and removes its own database. Use a test server,
+not a production database server.
 To collect line and branch coverage with the existing Coverlet collector:
 
 ```bash

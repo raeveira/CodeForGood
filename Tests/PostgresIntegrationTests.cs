@@ -10,21 +10,12 @@ using Npgsql;
 
 namespace CodeForGood.Tests;
 
-public sealed class PostgreSqlFactAttribute : FactAttribute
-{
-    public PostgreSqlFactAttribute()
-    {
-        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CFG_TEST_POSTGRES")))
-            Skip = "Set CFG_TEST_POSTGRES to a PostgreSQL test server connection string to run integration tests.";
-    }
-}
-
 public class PostgresIntegrationTests
 {
-    [PostgreSqlFact]
+    [Fact]
     public async Task MigrationsAndRepositories_PersistAndIsolateData()
     {
-        NpgsqlConnectionStringBuilder adminSettings = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("CFG_TEST_POSTGRES"))
+        NpgsqlConnectionStringBuilder adminSettings = new NpgsqlConnectionStringBuilder(TestDatabaseConfiguration.GetConnectionString())
         {
             Database = "postgres",
             Pooling = false

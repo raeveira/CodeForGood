@@ -17,10 +17,10 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddControllersWithViews();
 builder.Services.AddSignalR();
 builder.Services.AddApplication();
-builder.Services.AddInfrastructure(
-    builder.Configuration.GetConnectionString("DefaultConnection")
-        ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection is required."),
-    builder.Environment.IsDevelopment());
+string? connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException("ConnectionStrings:DefaultConnection is required.");
+builder.Services.AddInfrastructure(connectionString, builder.Environment.IsDevelopment());
 
 WebApplication app = builder.Build();
 await DatabaseMigrator.MigrateAsync(app.Services);
