@@ -250,7 +250,7 @@
                 </div>
 
                 <div class="ModulesList">
-                    @foreach (var module in selectedRequirement.Modules)
+                    @foreach (Module module in selectedRequirement.Modules)
                     {
                         <div class="ModuleTag">
                             <span class="RequirementModuleDetails">
@@ -273,7 +273,7 @@
 
                 @if (User.IsInRole(role: "Developer"))
                 {
-                    var availableModules = Model.AvailableModules.Where(module => !selectedRequirement.Modules.Any(selected => selected.Id == module.Id)).ToList();
+                    List<Module> availableModules = Model.AvailableModules.Where(module => !selectedRequirement.Modules.Any(selected => selected.Id == module.Id)).ToList();
                     @if (TempData["RequirementModuleError"] is string moduleError)
                     {
                         <p class="text-danger" role="alert">@moduleError</p>
@@ -292,7 +292,7 @@
                                     <fieldset>
                                         <legend class="ModulePickerLegend">Select modules to add</legend>
                                         <div class="ModulePickerList">
-                                            @foreach (var module in availableModules)
+                                            @foreach (Module module in availableModules)
                                             {
                                                 <label class="ModulePickerChoice">
                                                     <input type="checkbox" name="moduleIds" value="@module.Id" />

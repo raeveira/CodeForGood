@@ -13,7 +13,7 @@ public class RequirementServiceTests
     public void GetRequirementsForDeal_MapsDetailsAndModules(ERequirementType type, ERequirementPriority priority, string typeLabel, string priorityLabel)
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Guid dealId = Guid.NewGuid();
         Module module = Module.Create("Login", EIntegrationComplexity.PlugAndPlay);
         test.Modules.Add(module);
@@ -41,7 +41,7 @@ public class RequirementServiceTests
     public void GetRequirementById_WhenFound_ReturnsRequirement()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Requirement requirement = ServiceTestRepositories.CreateRequirement(Guid.NewGuid());
         test.Requirements.Add(requirement);
 
@@ -57,7 +57,7 @@ public class RequirementServiceTests
     public void GetRequirementById_WhenMissing_ReturnsNull()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
 
         // Act
         RequirementResponseDto? result = test.RequirementService.GetRequirementById(Guid.NewGuid());
@@ -70,7 +70,7 @@ public class RequirementServiceTests
     public void GetRequirementById_WhenModuleMissing_Throws()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Guid moduleId = Guid.NewGuid();
         Requirement requirement = ServiceTestRepositories.CreateRequirement(Guid.NewGuid(), moduleId);
         test.Requirements.Add(requirement);
@@ -86,7 +86,7 @@ public class RequirementServiceTests
     public void CreateRequirement_AddsRequirementWithoutModules()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Guid dealId = Guid.NewGuid();
 
         // Act
@@ -106,7 +106,7 @@ public class RequirementServiceTests
     public void UpdateRequirement_SavesChangedDetails()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Requirement requirement = ServiceTestRepositories.CreateRequirement(Guid.NewGuid());
         test.Requirements.Add(requirement);
 
@@ -125,7 +125,7 @@ public class RequirementServiceTests
     public void UpdateModules_DeduplicatesAndSavesModules()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Module module = Module.Create("Login", EIntegrationComplexity.PlugAndPlay);
         test.Modules.Add(module);
         Requirement requirement = ServiceTestRepositories.CreateRequirement(Guid.NewGuid());
@@ -143,7 +143,7 @@ public class RequirementServiceTests
     public void UpdateModules_WhenModuleMissing_ThrowsWithoutSaving()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Requirement requirement = ServiceTestRepositories.CreateRequirement(Guid.NewGuid());
         test.Requirements.Add(requirement);
 
@@ -160,7 +160,7 @@ public class RequirementServiceTests
     public void UpdateDeadline_SavesDeadline()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Requirement requirement = ServiceTestRepositories.CreateRequirement(Guid.NewGuid());
         test.Requirements.Add(requirement);
         DateOnly deadline = new(2030, 1, 1);
@@ -177,7 +177,7 @@ public class RequirementServiceTests
     public void DeleteRequirement_RemovesRequirement()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Requirement requirement = ServiceTestRepositories.CreateRequirement(Guid.NewGuid());
         test.Requirements.Add(requirement);
 
@@ -196,7 +196,7 @@ public class RequirementServiceTests
     public void ChangeOrDelete_WhenRequirementMissing_Throws(string operation)
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Guid id = Guid.NewGuid();
         Action change = operation switch
         {

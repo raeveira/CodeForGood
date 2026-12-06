@@ -9,7 +9,7 @@ public class ModuleServiceTests
     public void GetAll_ReturnsModules()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Module module = Module.Create("Login", EIntegrationComplexity.PlugAndPlay);
         test.Modules.Add(module);
 
@@ -24,7 +24,7 @@ public class ModuleServiceTests
     public void GetById_WhenFound_ReturnsModule()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Module module = Module.Create("Login", EIntegrationComplexity.PlugAndPlay);
         test.Modules.Add(module);
 
@@ -39,7 +39,7 @@ public class ModuleServiceTests
     public void Add_SavesTrimmedModule()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
 
         // Act
         test.ModuleService.Add(" Login ", EIntegrationComplexity.PlugAndPlay);
@@ -56,7 +56,7 @@ public class ModuleServiceTests
     public void Add_InvalidInput_ThrowsWithoutSaving(string name, EIntegrationComplexity complexity, string message)
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
 
         // Act
         Action act = () => test.ModuleService.Add(name, complexity);
@@ -70,7 +70,7 @@ public class ModuleServiceTests
     public void Update_SavesChangedModule()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Module module = Module.Create("Login", EIntegrationComplexity.PlugAndPlay);
         test.Modules.Add(module);
 
@@ -87,7 +87,7 @@ public class ModuleServiceTests
     public void Delete_WhenUnused_RemovesModule()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Module module = Module.Create("Login", EIntegrationComplexity.PlugAndPlay);
         test.Modules.Add(module);
 
@@ -102,7 +102,7 @@ public class ModuleServiceTests
     public void Delete_WhenInUse_ThrowsWithoutRemovingModule()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Module module = Module.Create("Login", EIntegrationComplexity.PlugAndPlay);
         test.Modules.Add(module);
         Requirement requirement = ServiceTestRepositories.CreateRequirement(Guid.NewGuid(), module.Id);
@@ -123,7 +123,7 @@ public class ModuleServiceTests
     public void Operations_WhenModuleMissing_Throw(string operation)
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Guid id = Guid.NewGuid();
         Action operationOnModule = operation switch
         {

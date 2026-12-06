@@ -24,34 +24,34 @@ public class PostgresIntegrationTests
     [PostgreSqlFact]
     public async Task MigrationsAndRepositories_PersistAndIsolateData()
     {
-        var adminSettings = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("CFG_TEST_POSTGRES"))
+        NpgsqlConnectionStringBuilder adminSettings = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("CFG_TEST_POSTGRES"))
         {
             Database = "postgres",
             Pooling = false
         };
         string database = "cfg_test_" + Guid.NewGuid().ToString("N");
-        await using var admin = new NpgsqlConnection(adminSettings.ConnectionString);
+        await using NpgsqlConnection admin = new NpgsqlConnection(adminSettings.ConnectionString);
         await admin.OpenAsync();
-        await using (var create = new NpgsqlCommand($"CREATE DATABASE \"{database}\"", admin))
+        await using (NpgsqlCommand create = new NpgsqlCommand($"CREATE DATABASE \"{database}\"", admin))
             await create.ExecuteNonQueryAsync();
 
         try
         {
             adminSettings.Database = database;
-            using var development = CreateServices(adminSettings.ConnectionString, true);
-            using var production = CreateServices(adminSettings.ConnectionString, false);
+            using ServiceProvider development = CreateServices(adminSettings.ConnectionString, true);
+            using ServiceProvider production = CreateServices(adminSettings.ConnectionString, false);
 
             await Task.WhenAll(DatabaseMigrator.MigrateAsync(development), DatabaseMigrator.MigrateAsync(development));
             await DatabaseMigrator.MigrateAsync(production);
-            using var devScope = development.CreateScope();
-            using var prodScope = production.CreateScope();
-            var devDeals = devScope.ServiceProvider.GetRequiredService<IDealRepository>();
-            var deals = prodScope.ServiceProvider.GetRequiredService<IDealRepository>();
-            var requirements = prodScope.ServiceProvider.GetRequiredService<IRequirementRepository>();
-            var messages = prodScope.ServiceProvider.GetRequiredService<IMessageRepository>();
-            var modules = prodScope.ServiceProvider.GetRequiredService<IModuleRepository>();
+            using IServiceScope devScope = development.CreateScope();
+            using IServiceScope prodScope = production.CreateScope();
+            IDealRepository devDeals = devScope.ServiceProvider.GetRequiredService<IDealRepository>();
+            IDealRepository deals = prodScope.ServiceProvider.GetRequiredService<IDealRepository>();
+            IRequirementRepository requirements = prodScope.ServiceProvider.GetRequiredService<IRequirementRepository>();
+            IMessageRepository messages = prodScope.ServiceProvider.GetRequiredService<IMessageRepository>();
+            IModuleRepository modules = prodScope.ServiceProvider.GetRequiredService<IModuleRepository>();
             Assert.NotEmpty(devDeals.GetAll());
-            var seedMessages = devScope.ServiceProvider.GetRequiredService<IMessageRepository>().GetAll();
+            IReadOnlyList<Message> seedMessages = devScope.ServiceProvider.GetRequiredService<IMessageRepository>().GetAll();
             Assert.NotEmpty(seedMessages);
             Assert.All(seedMessages, message => Assert.Contains(message.Author, new[] { "Sales", "Developer" }));
             Assert.Empty(deals.GetAll());
@@ -112,14 +112,14 @@ public class PostgresIntegrationTests
         }
         finally
         {
-            await using var drop = new NpgsqlCommand($"DROP DATABASE \"{database}\"", admin);
+            await using NpgsqlCommand drop = new NpgsqlCommand($"DROP DATABASE \"{database}\"", admin);
             await drop.ExecuteNonQueryAsync();
         }
     }
 
     private static ServiceProvider CreateServices(string connectionString, bool development)
     {
-        var services = new ServiceCollection();
+        ServiceCollection services = new ServiceCollection();
         services.AddApplication();
         services.AddInfrastructure(connectionString, development);
         return services.BuildServiceProvider();

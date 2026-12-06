@@ -8,7 +8,7 @@ public class DealServiceTests
     public void GetAll_ReturnsDealDetailsAndStatusLabel()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Deal deal = ServiceTestRepositories.CreateDeal();
         deal.ChangeStatus(EDealStatus.DiscussionStage);
         test.Deals.Add(deal);
@@ -31,7 +31,7 @@ public class DealServiceTests
     public void GetById_WhenFound_ReturnsDeal()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Deal deal = ServiceTestRepositories.CreateDeal();
         test.Deals.Add(deal);
 
@@ -47,7 +47,7 @@ public class DealServiceTests
     public void GetById_WhenMissing_ReturnsNull()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
 
         // Act
         DealResponseDto? result = test.DealService.GetById(Guid.NewGuid());
@@ -60,7 +60,7 @@ public class DealServiceTests
     public void Create_AddsDealToRepository()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         DateOnly deadline = DateOnly.FromDateTime(DateTime.Today.AddDays(30));
 
         // Act
@@ -78,7 +78,7 @@ public class DealServiceTests
     public void ChangeStatus_UpdatesDeal()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Deal deal = ServiceTestRepositories.CreateDeal();
         test.Deals.Add(deal);
 
@@ -94,7 +94,7 @@ public class DealServiceTests
     public void UpdateDealDetails_UpdatesDeal()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Deal deal = ServiceTestRepositories.CreateDeal();
         test.Deals.Add(deal);
         DateOnly deadline = DateOnly.FromDateTime(DateTime.Today.AddDays(60));
@@ -114,7 +114,7 @@ public class DealServiceTests
     public void DeleteDeal_RemovesDeal()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Deal deal = ServiceTestRepositories.CreateDeal();
         test.Deals.Add(deal);
 
@@ -132,7 +132,7 @@ public class DealServiceTests
     public void ChangeOrDelete_WhenDealMissing_Throws(string operation)
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Guid id = Guid.NewGuid();
         Action change = operation switch
         {
@@ -152,7 +152,7 @@ public class DealServiceTests
     public void UpdateDealDetails_WhenCompleted_DoesNotSave()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Deal deal = ServiceTestRepositories.CreateDeal();
         deal.ChangeStatus(EDealStatus.Completed);
         test.Deals.Add(deal);

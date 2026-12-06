@@ -8,7 +8,7 @@ public class MessageServiceTests
     public void GetPageForRequirement_ReturnsPageAndIndicatesMoreMessages()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Guid requirementId = Guid.NewGuid();
         Message older = Message.CreateFromDb(Guid.NewGuid(), requirementId, "Sales", "Older", new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc), null, false);
         Message newer = Message.CreateFromDb(Guid.NewGuid(), requirementId, "Developer", "Newer", new DateTime(2030, 1, 2, 0, 0, 0, DateTimeKind.Utc), null, false);
@@ -28,7 +28,7 @@ public class MessageServiceTests
     public void GetPageForRequirement_WithCursor_ReturnsOlderMessages()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Guid requirementId = Guid.NewGuid();
         DateTime sentAt = new(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         Message older = Message.CreateFromDb(Guid.Parse("00000000-0000-0000-0000-000000000001"), requirementId, "Sales", "Older", sentAt, null, false);
@@ -50,7 +50,7 @@ public class MessageServiceTests
     public void GetPageForRequirement_InvalidPageSize_Throws(int pageSize)
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
 
         // Act
         Action act = () => test.MessageService.GetPageForRequirement(Guid.NewGuid(), pageSize);
@@ -65,7 +65,7 @@ public class MessageServiceTests
     public void GetPageForRequirement_PartialCursor_Throws(bool hasTime)
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         DateTime? time = hasTime ? DateTime.UtcNow : null;
         Guid? id = hasTime ? null : Guid.NewGuid();
 
@@ -80,7 +80,7 @@ public class MessageServiceTests
     public void GetLatestIncomingMessageId_ReturnsOtherAuthorsLatestMessage()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Guid requirementId = Guid.NewGuid();
         Message message = Message.Create(requirementId, "Developer", "Hello");
         test.Messages.Add(message);
@@ -98,7 +98,7 @@ public class MessageServiceTests
     public void HasPendingDeadlineRequest_ReturnsRepositoryResult(bool pending)
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Guid requirementId = Guid.NewGuid();
         if (pending) test.Messages.Add(Message.CreateDeadlineRequest(requirementId, "Developer", new DateOnly(2030, 1, 1)));
 
@@ -113,7 +113,7 @@ public class MessageServiceTests
     public void GetMessageById_WhenFound_ReturnsMessage()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Message message = Message.Create(Guid.NewGuid(), "Sales", "Hello");
         test.Messages.Add(message);
 
@@ -133,7 +133,7 @@ public class MessageServiceTests
     public void GetMessageById_WhenMissing_ReturnsNull()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
 
         // Act
         MessageResponseDto? result = test.MessageService.GetMessageById(Guid.NewGuid());
@@ -146,7 +146,7 @@ public class MessageServiceTests
     public void SendMessage_SavesMessageAndReturnsDetails()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Guid requirementId = Guid.NewGuid();
 
         // Act
@@ -167,7 +167,7 @@ public class MessageServiceTests
     public void SendDeadlineRequest_SavesRequestedDeadline()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Guid requirementId = Guid.NewGuid();
         DateOnly deadline = new(2030, 1, 1);
 
@@ -184,7 +184,7 @@ public class MessageServiceTests
     public void AdaptDeadlineRequest_SavesAdaptedRequest()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Message message = Message.CreateDeadlineRequest(Guid.NewGuid(), "Developer", new DateOnly(2030, 1, 1));
         test.Messages.Add(message);
 
@@ -200,7 +200,7 @@ public class MessageServiceTests
     public void AdaptDeadlineRequest_WhenNotPending_ThrowsWithoutSaving()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Message message = Message.Create(Guid.NewGuid(), "Developer", "Hello");
         test.Messages.Add(message);
 
@@ -216,7 +216,7 @@ public class MessageServiceTests
     public void UpdateMessage_ByAuthor_SavesText()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Message message = Message.Create(Guid.NewGuid(), "Sales", "Hello");
         test.Messages.Add(message);
 
@@ -232,7 +232,7 @@ public class MessageServiceTests
     public void DeleteMessage_ByAuthorIgnoringCase_RemovesMessage()
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Message message = Message.Create(Guid.NewGuid(), "Sales", "Hello");
         test.Messages.Add(message);
 
@@ -250,7 +250,7 @@ public class MessageServiceTests
     public void ChangeMessage_ByOtherAuthor_ThrowsWithoutSaving(string operation)
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Message message = Message.Create(Guid.NewGuid(), "Sales", "Hello");
         test.Messages.Add(message);
         Action change = operation == "update"
@@ -274,7 +274,7 @@ public class MessageServiceTests
     public void ChangeMessage_WhenMissing_Throws(string operation)
     {
         // Arrange
-        using var test = new ServiceTestRepositories();
+        using ServiceTestRepositories test = new ServiceTestRepositories();
         Guid id = Guid.NewGuid();
         Action change = operation switch
         {

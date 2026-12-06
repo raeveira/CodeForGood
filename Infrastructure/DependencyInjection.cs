@@ -12,7 +12,7 @@ public static class DependencyInjection
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
         string schema = development ? "development" : "public";
-        var settings = new NpgsqlConnectionStringBuilder(connectionString) { SearchPath = schema };
+        NpgsqlConnectionStringBuilder settings = new NpgsqlConnectionStringBuilder(connectionString) { SearchPath = schema };
         services.AddSingleton(new DatabaseSettings(schema, development));
         services.AddSingleton(_ => NpgsqlDataSource.Create(settings.ConnectionString));
         services.AddScoped<IDealRepository, DealRepository>();

@@ -16,15 +16,15 @@ public class ServiceIntegrationTests
     public async Task DealService_Create_PersistsForAnotherScope()
     {
         // Arrange
-        await using var database = await ServiceTestDatabase.CreateAsync();
-        var service = database.Services.GetRequiredService<IDealService>();
+        await using ServiceTestDatabase database = await ServiceTestDatabase.CreateAsync();
+        IDealService service = database.Services.GetRequiredService<IDealService>();
         DateOnly deadline = DateOnly.FromDateTime(DateTime.Today.AddDays(30));
 
         // Act
         service.Create("Website", "Customer", "Details", deadline);
 
         // Assert
-        using var scope = database.CreateScope();
+        using IServiceScope scope = database.CreateScope();
         DealResponseDto deal = Assert.Single(scope.ServiceProvider.GetRequiredService<IDealService>().GetAll());
         Assert.Equal("Website", deal.Title);
         Assert.Equal("Customer", deal.Customer);
@@ -36,14 +36,14 @@ public class ServiceIntegrationTests
     public async Task ModuleService_Add_PersistsForAnotherScope()
     {
         // Arrange
-        await using var database = await ServiceTestDatabase.CreateAsync();
-        var service = database.Services.GetRequiredService<ModuleService>();
+        await using ServiceTestDatabase database = await ServiceTestDatabase.CreateAsync();
+        ModuleService service = database.Services.GetRequiredService<ModuleService>();
 
         // Act
         service.Add(" Login ", EIntegrationComplexity.CustomIntegration);
 
         // Assert
-        using var scope = database.CreateScope();
+        using IServiceScope scope = database.CreateScope();
         Module module = Assert.Single(scope.ServiceProvider.GetRequiredService<ModuleService>().GetAll());
         Assert.Equal("Login", module.Name);
         Assert.Equal(EIntegrationComplexity.CustomIntegration, module.Complexity);
@@ -53,10 +53,10 @@ public class ServiceIntegrationTests
     public async Task RequirementService_UpdateModules_PersistsRelationship()
     {
         // Arrange
-        await using var database = await ServiceTestDatabase.CreateAsync();
-        var deals = database.Services.GetRequiredService<IDealService>();
-        var requirements = database.Services.GetRequiredService<IRequirementService>();
-        var modules = database.Services.GetRequiredService<ModuleService>();
+        await using ServiceTestDatabase database = await ServiceTestDatabase.CreateAsync();
+        IDealService deals = database.Services.GetRequiredService<IDealService>();
+        IRequirementService requirements = database.Services.GetRequiredService<IRequirementService>();
+        ModuleService modules = database.Services.GetRequiredService<ModuleService>();
         deals.Create("Website", "Customer", "Details", DateOnly.FromDateTime(DateTime.Today.AddDays(30)));
         Guid dealId = Assert.Single(deals.GetAll()).Id;
         requirements.CreateRequirement(dealId, "Login", "Users can sign in", ERequirementType.Technical, ERequirementPriority.High);
@@ -68,7 +68,7 @@ public class ServiceIntegrationTests
         requirements.UpdateModules(requirementId, [moduleId, moduleId]);
 
         // Assert
-        using var scope = database.CreateScope();
+        using IServiceScope scope = database.CreateScope();
         RequirementResponseDto? saved = scope.ServiceProvider.GetRequiredService<IRequirementService>().GetRequirementById(requirementId);
         Assert.NotNull(saved);
         Assert.Equal("Technical", saved.Type);
@@ -80,10 +80,10 @@ public class ServiceIntegrationTests
     public async Task MessageService_SendDeadlineRequest_PersistsPendingRequest()
     {
         // Arrange
-        await using var database = await ServiceTestDatabase.CreateAsync();
-        var deals = database.Services.GetRequiredService<IDealService>();
-        var requirements = database.Services.GetRequiredService<IRequirementService>();
-        var messages = database.Services.GetRequiredService<IMessageService>();
+        await using ServiceTestDatabase database = await ServiceTestDatabase.CreateAsync();
+        IDealService deals = database.Services.GetRequiredService<IDealService>();
+        IRequirementService requirements = database.Services.GetRequiredService<IRequirementService>();
+        IMessageService messages = database.Services.GetRequiredService<IMessageService>();
         deals.Create("Website", "Customer", "Details", DateOnly.FromDateTime(DateTime.Today.AddDays(30)));
         Guid dealId = Assert.Single(deals.GetAll()).Id;
         requirements.CreateRequirement(dealId, "Login", "Users can sign in", ERequirementType.Functional, ERequirementPriority.Medium);
@@ -94,8 +94,8 @@ public class ServiceIntegrationTests
         MessageResponseDto result = messages.SendDeadlineRequest(requirementId, "Developer", deadline);
 
         // Assert
-        using var scope = database.CreateScope();
-        var savedMessages = scope.ServiceProvider.GetRequiredService<IMessageService>();
+        using IServiceScope scope = database.CreateScope();
+        IMessageService savedMessages = scope.ServiceProvider.GetRequiredService<IMessageService>();
         MessageResponseDto? saved = savedMessages.GetMessageById(result.Id);
         Assert.NotNull(saved);
         Assert.Equal(result.SentAt, saved.SentAt);
@@ -109,11 +109,11 @@ public class ServiceIntegrationTests
     public async Task MessageService_GetPage_WithEqualTimestamps_UsesIdAsCursor()
     {
         // Arrange
-        await using var database = await ServiceTestDatabase.CreateAsync();
-        var deals = database.Services.GetRequiredService<IDealService>();
-        var requirements = database.Services.GetRequiredService<IRequirementService>();
-        var messages = database.Services.GetRequiredService<IMessageService>();
-        var repository = database.Services.GetRequiredService<IMessageRepository>();
+        await using ServiceTestDatabase database = await ServiceTestDatabase.CreateAsync();
+        IDealService deals = database.Services.GetRequiredService<IDealService>();
+        IRequirementService requirements = database.Services.GetRequiredService<IRequirementService>();
+        IMessageService messages = database.Services.GetRequiredService<IMessageService>();
+        IMessageRepository repository = database.Services.GetRequiredService<IMessageRepository>();
         deals.Create("Website", "Customer", "Details", DateOnly.FromDateTime(DateTime.Today.AddDays(30)));
         Guid dealId = Assert.Single(deals.GetAll()).Id;
         requirements.CreateRequirement(dealId, "Login", "Users can sign in", ERequirementType.Functional, ERequirementPriority.Medium);
@@ -153,23 +153,23 @@ internal sealed class ServiceTestDatabase : IAsyncDisposable
 
     public static async Task<ServiceTestDatabase> CreateAsync()
     {
-        var settings = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("CFG_TEST_POSTGRES"))
+        NpgsqlConnectionStringBuilder settings = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("CFG_TEST_POSTGRES"))
         {
             Database = "postgres",
             Pooling = false
         };
-        var admin = new NpgsqlConnection(settings.ConnectionString);
+        NpgsqlConnection admin = new NpgsqlConnection(settings.ConnectionString);
         await admin.OpenAsync();
         string name = "cfg_service_test_" + Guid.NewGuid().ToString("N");
-        await using (var command = new NpgsqlCommand($"CREATE DATABASE \"{name}\"", admin))
+        await using (NpgsqlCommand command = new NpgsqlCommand($"CREATE DATABASE \"{name}\"", admin))
             await command.ExecuteNonQueryAsync();
 
         settings.Database = name;
-        var services = new ServiceCollection();
+        ServiceCollection services = new ServiceCollection();
         services.AddApplication();
         services.AddInfrastructure(settings.ConnectionString, false);
         ServiceProvider provider = services.BuildServiceProvider();
-        var database = new ServiceTestDatabase(admin, name, provider);
+        ServiceTestDatabase database = new ServiceTestDatabase(admin, name, provider);
         try
         {
             await DatabaseMigrator.MigrateAsync(provider);
@@ -188,7 +188,7 @@ internal sealed class ServiceTestDatabase : IAsyncDisposable
         await provider.DisposeAsync();
         try
         {
-            await using var command = new NpgsqlCommand($"DROP DATABASE \"{databaseName}\"", admin);
+            await using NpgsqlCommand command = new NpgsqlCommand($"DROP DATABASE \"{databaseName}\"", admin);
             await command.ExecuteNonQueryAsync();
         }
         finally

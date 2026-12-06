@@ -18,7 +18,7 @@ internal sealed class ServiceTestRepositories : IDisposable
 
     public ServiceTestRepositories()
     {
-        var services = new ServiceCollection();
+        ServiceCollection services = new ServiceCollection();
         services.AddApplication();
         services.AddSingleton<IDealRepository>(Deals);
         services.AddSingleton<IRequirementRepository>(Requirements);

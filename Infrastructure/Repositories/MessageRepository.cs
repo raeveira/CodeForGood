@@ -15,9 +15,9 @@ internal sealed class MessageRepository(NpgsqlDataSource dataSource) : IMessageR
 
     public IReadOnlyList<Message> GetAll()
     {
-        using var command = dataSource.CreateCommand($"SELECT {Columns} FROM messages");
-        using var reader = command.ExecuteReader();
-        var messages = new List<Message>();
+        using NpgsqlCommand command = dataSource.CreateCommand($"SELECT {Columns} FROM messages");
+        using NpgsqlDataReader reader = command.ExecuteReader();
+        List<Message> messages = new List<Message>();
         while (reader.Read()) messages.Add(Read(reader));
         return messages;
     }
@@ -27,7 +27,7 @@ internal sealed class MessageRepository(NpgsqlDataSource dataSource) : IMessageR
         if (beforeSentAt.HasValue != beforeMessageId.HasValue)
             throw new ArgumentException("Both message cursor values must be provided together.");
         string cursor = beforeSentAt.HasValue ? "AND (send_at, id) < (@sent, @id)" : "";
-        using var command = dataSource.CreateCommand(
+        using NpgsqlCommand command = dataSource.CreateCommand(
             $"SELECT {Columns} FROM messages WHERE requirement_id=@requirement {cursor} ORDER BY send_at DESC, id DESC LIMIT @limit");
         command.Parameters.AddWithValue("requirement", requirementId);
         command.Parameters.AddWithValue("limit", limit);
@@ -36,15 +36,15 @@ internal sealed class MessageRepository(NpgsqlDataSource dataSource) : IMessageR
             command.Parameters.AddWithValue("sent", beforeSentAt.Value);
             command.Parameters.AddWithValue("id", beforeMessageId!.Value);
         }
-        using var reader = command.ExecuteReader();
-        var messages = new List<Message>();
+        using NpgsqlDataReader reader = command.ExecuteReader();
+        List<Message> messages = new List<Message>();
         while (reader.Read()) messages.Add(Read(reader));
         return messages;
     }
 
     public Guid? GetLatestIncomingMessageId(Guid requirementId, string currentAuthor)
     {
-        using var command = dataSource.CreateCommand(
+        using NpgsqlCommand command = dataSource.CreateCommand(
             "SELECT id FROM messages WHERE requirement_id=@requirement AND lower(author) <> lower(@author) ORDER BY send_at DESC, id DESC LIMIT 1");
         command.Parameters.AddWithValue("requirement", requirementId);
         command.Parameters.AddWithValue("author", currentAuthor);
@@ -53,7 +53,7 @@ internal sealed class MessageRepository(NpgsqlDataSource dataSource) : IMessageR
 
     public bool HasPendingDeadlineRequest(Guid requirementId)
     {
-        using var command = dataSource.CreateCommand(
+        using NpgsqlCommand command = dataSource.CreateCommand(
             "SELECT EXISTS (SELECT 1 FROM messages WHERE requirement_id=@requirement AND requested_deadline IS NOT NULL AND NOT deadline_adapted)");
         command.Parameters.AddWithValue("requirement", requirementId);
         return (bool)command.ExecuteScalar()!;
@@ -61,9 +61,9 @@ internal sealed class MessageRepository(NpgsqlDataSource dataSource) : IMessageR
 
     public Message? GetById(Guid messageId)
     {
-        using var command = dataSource.CreateCommand($"SELECT {Columns} FROM messages WHERE id=@id");
+        using NpgsqlCommand command = dataSource.CreateCommand($"SELECT {Columns} FROM messages WHERE id=@id");
         command.Parameters.AddWithValue("id", messageId);
-        using var reader = command.ExecuteReader();
+        using NpgsqlDataReader reader = command.ExecuteReader();
         return reader.Read() ? Read(reader) : null;
     }
 
@@ -76,7 +76,7 @@ internal sealed class MessageRepository(NpgsqlDataSource dataSource) : IMessageR
         string sql = update
             ? "UPDATE messages SET text=@text, requested_deadline=@deadline, deadline_adapted=@adapted WHERE id=@id"
             : "INSERT INTO messages (id, requirement_id, author, text, send_at, requested_deadline, deadline_adapted) VALUES (@id, @requirement, @author, @text, @sent, @deadline, @adapted)";
-        using var command = dataSource.CreateCommand(sql);
+        using NpgsqlCommand command = dataSource.CreateCommand(sql);
         command.Parameters.AddWithValue("id", message.Id);
         command.Parameters.AddWithValue("text", message.Text);
         command.Parameters.AddWithValue("deadline", NpgsqlDbType.Date, (object?)message.RequestedDeadline ?? DBNull.Value);
@@ -94,7 +94,7 @@ internal sealed class MessageRepository(NpgsqlDataSource dataSource) : IMessageR
     public void Remove(Message message)
     {
         ArgumentNullException.ThrowIfNull(message);
-        using var command = dataSource.CreateCommand("DELETE FROM messages WHERE id=@id");
+        using NpgsqlCommand command = dataSource.CreateCommand("DELETE FROM messages WHERE id=@id");
         command.Parameters.AddWithValue("id", message.Id);
         command.ExecuteNonQuery();
     }

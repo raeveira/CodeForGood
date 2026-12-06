@@ -12,18 +12,18 @@ internal sealed class DealRepository(NpgsqlDataSource dataSource) : IDealReposit
 
     public IReadOnlyList<Deal> GetAll()
     {
-        using var command = dataSource.CreateCommand("SELECT id, title, customer, description, estimated_deadline, status, created_at FROM deals");
-        using var reader = command.ExecuteReader();
-        var result = new List<Deal>();
+        using NpgsqlCommand command = dataSource.CreateCommand("SELECT id, title, customer, description, estimated_deadline, status, created_at FROM deals");
+        using NpgsqlDataReader reader = command.ExecuteReader();
+        List<Deal> result = new List<Deal>();
         while (reader.Read()) result.Add(Read(reader));
         return result;
     }
 
     public Deal? GetById(Guid id)
     {
-        using var command = dataSource.CreateCommand("SELECT id, title, customer, description, estimated_deadline, status, created_at FROM deals WHERE id = @id");
+        using NpgsqlCommand command = dataSource.CreateCommand("SELECT id, title, customer, description, estimated_deadline, status, created_at FROM deals WHERE id = @id");
         command.Parameters.AddWithValue("id", id);
-        using var reader = command.ExecuteReader();
+        using NpgsqlDataReader reader = command.ExecuteReader();
         return reader.Read() ? Read(reader) : null;
     }
 
@@ -36,7 +36,7 @@ internal sealed class DealRepository(NpgsqlDataSource dataSource) : IDealReposit
         string sql = update
             ? "UPDATE deals SET title=@title, customer=@customer, description=@description, estimated_deadline=@deadline, status=@status WHERE id=@id"
             : "INSERT INTO deals (id, title, customer, description, estimated_deadline, status, created_at) VALUES (@id, @title, @customer, @description, @deadline, @status, @created)";
-        using var command = dataSource.CreateCommand(sql);
+        using NpgsqlCommand command = dataSource.CreateCommand(sql);
         command.Parameters.AddWithValue("id", deal.Id);
         command.Parameters.AddWithValue("title", deal.Title);
         command.Parameters.AddWithValue("customer", deal.Customer);
@@ -51,7 +51,7 @@ internal sealed class DealRepository(NpgsqlDataSource dataSource) : IDealReposit
     public void Remove(Deal deal)
     {
         ArgumentNullException.ThrowIfNull(deal);
-        using var command = dataSource.CreateCommand("DELETE FROM deals WHERE id=@id");
+        using NpgsqlCommand command = dataSource.CreateCommand("DELETE FROM deals WHERE id=@id");
         command.Parameters.AddWithValue("id", deal.Id);
         command.ExecuteNonQuery();
     }

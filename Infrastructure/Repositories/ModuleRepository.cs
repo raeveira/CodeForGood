@@ -11,18 +11,18 @@ internal sealed class ModuleRepository(NpgsqlDataSource dataSource) : IModuleRep
 
     public IReadOnlyList<Module> GetAll()
     {
-        using var command = dataSource.CreateCommand("SELECT id, name, complexity FROM modules");
-        using var reader = command.ExecuteReader();
-        var modules = new List<Module>();
+        using NpgsqlCommand command = dataSource.CreateCommand("SELECT id, name, complexity FROM modules");
+        using NpgsqlDataReader reader = command.ExecuteReader();
+        List<Module> modules = new List<Module>();
         while (reader.Read()) modules.Add(Read(reader));
         return modules.OrderBy(module => module.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     public Module? GetById(Guid id)
     {
-        using var command = dataSource.CreateCommand("SELECT id, name, complexity FROM modules WHERE id=@id");
+        using NpgsqlCommand command = dataSource.CreateCommand("SELECT id, name, complexity FROM modules WHERE id=@id");
         command.Parameters.AddWithValue("id", id);
-        using var reader = command.ExecuteReader();
+        using NpgsqlDataReader reader = command.ExecuteReader();
         return reader.Read() ? Read(reader) : null;
     }
 
@@ -32,7 +32,7 @@ internal sealed class ModuleRepository(NpgsqlDataSource dataSource) : IModuleRep
     private bool Write(Module module, bool update)
     {
         ArgumentNullException.ThrowIfNull(module);
-        using var command = dataSource.CreateCommand(update
+        using NpgsqlCommand command = dataSource.CreateCommand(update
             ? "UPDATE modules SET name=@name, complexity=@complexity WHERE id=@id"
             : "INSERT INTO modules (id, name, complexity) VALUES (@id, @name, @complexity)");
         command.Parameters.AddWithValue("id", module.Id);
@@ -43,7 +43,7 @@ internal sealed class ModuleRepository(NpgsqlDataSource dataSource) : IModuleRep
 
     public bool Remove(Guid id)
     {
-        using var command = dataSource.CreateCommand("DELETE FROM modules WHERE id=@id");
+        using NpgsqlCommand command = dataSource.CreateCommand("DELETE FROM modules WHERE id=@id");
         command.Parameters.AddWithValue("id", id);
         return command.ExecuteNonQuery() == 1;
     }

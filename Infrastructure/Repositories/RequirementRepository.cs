@@ -20,10 +20,10 @@ internal sealed class RequirementRepository(NpgsqlDataSource dataSource) : IRequ
 
     private IReadOnlyList<Requirement> Query(string suffix, Guid? id = null)
     {
-        using var command = dataSource.CreateCommand(SelectSql + " " + suffix);
+        using NpgsqlCommand command = dataSource.CreateCommand(SelectSql + " " + suffix);
         if (id.HasValue) command.Parameters.AddWithValue("id", id.Value);
-        using var reader = command.ExecuteReader();
-        var result = new List<Requirement>();
+        using NpgsqlDataReader reader = command.ExecuteReader();
+        List<Requirement> result = new List<Requirement>();
         while (reader.Read()) result.Add(Read(reader));
         return result;
     }
@@ -38,12 +38,12 @@ internal sealed class RequirementRepository(NpgsqlDataSource dataSource) : IRequ
     private void Write(Requirement requirement, bool update)
     {
         ArgumentNullException.ThrowIfNull(requirement);
-        using var connection = dataSource.OpenConnection();
-        using var transaction = connection.BeginTransaction();
+        using NpgsqlConnection connection = dataSource.OpenConnection();
+        using NpgsqlTransaction transaction = connection.BeginTransaction();
         string sql = update
             ? "UPDATE requirements SET title=@title, description=@description, type=@type, priority=@priority, deadline=@deadline WHERE id=@id"
             : "INSERT INTO requirements (id, deal_id, title, description, type, priority, deadline) VALUES (@id, @deal, @title, @description, @type, @priority, @deadline)";
-        using (var command = new NpgsqlCommand(sql, connection, transaction))
+        using (NpgsqlCommand command = new NpgsqlCommand(sql, connection, transaction))
         {
             command.Parameters.AddWithValue("id", requirement.Id);
             if (!update) command.Parameters.AddWithValue("deal", requirement.DealId);
@@ -58,13 +58,13 @@ internal sealed class RequirementRepository(NpgsqlDataSource dataSource) : IRequ
 
         if (update)
         {
-            using var command = new NpgsqlCommand("DELETE FROM modules_requirements WHERE requirement_id=@id", connection, transaction);
+            using NpgsqlCommand command = new NpgsqlCommand("DELETE FROM modules_requirements WHERE requirement_id=@id", connection, transaction);
             command.Parameters.AddWithValue("id", requirement.Id);
             command.ExecuteNonQuery();
         }
         foreach (Guid moduleId in requirement.ModuleIds)
         {
-            using var command = new NpgsqlCommand(
+            using NpgsqlCommand command = new NpgsqlCommand(
                 "INSERT INTO modules_requirements (module_id, requirement_id) VALUES (@module, @requirement)", connection, transaction);
             command.Parameters.AddWithValue("module", moduleId);
             command.Parameters.AddWithValue("requirement", requirement.Id);
@@ -76,7 +76,7 @@ internal sealed class RequirementRepository(NpgsqlDataSource dataSource) : IRequ
     public void Remove(Requirement requirement)
     {
         ArgumentNullException.ThrowIfNull(requirement);
-        using var command = dataSource.CreateCommand("DELETE FROM requirements WHERE id=@id");
+        using NpgsqlCommand command = dataSource.CreateCommand("DELETE FROM requirements WHERE id=@id");
         command.Parameters.AddWithValue("id", requirement.Id);
         command.ExecuteNonQuery();
     }
