@@ -138,27 +138,45 @@ Open [http://localhost:5224](http://localhost:5224). Alternatively, use the
 
 ### Docker
 
+For Production mode:
+
 ```bash
 docker compose up --build
 ```
 
-Open [http://localhost:8080](http://localhost:8080). Compose also starts a
-PostgreSQL container. Stop the
-containers with `docker compose down`.
+For Development mode:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+```
+
+Open [http://localhost:8080](http://localhost:8080). Both configurations start
+PostgreSQL and share its volume. Production uses the `public` schema without
+seed data; Development uses the `development` schema and seeds it on first
+creation. The schemas remain separate. Both configurations use the same
+container names and ports, so switch between them rather than running them
+simultaneously. Stop the containers with `docker compose down`.
 
 ## Configuration
 
 | Setting | Description | Required |
 | --- | --- | --- |
-| `ASPNETCORE_ENVIRONMENT` | Sets the ASP.NET Core environment; launch profiles and Compose use `Development`. | No |
+| `ASPNETCORE_ENVIRONMENT` | Sets the ASP.NET Core environment; launch profiles and the Compose development override use `Development`, while default Compose uses `Production`. | No |
 | `ASPNETCORE_URLS` | Sets the listening URLs; the container listens on port 8080. | No |
-| `ConnectionStrings__DefaultConnection` | PostgreSQL connection string. Compose supplies a development value; production must supply its own connection string through the environment or a secrets provider. | Yes |
+| `ConnectionStrings__DefaultConnection` | Overrides the PostgreSQL connection string. Compose supplies a connection with sample credentials; production can supply credentials through the environment or a secrets provider. | No |
 
 The Compose file contains a development-only PostgreSQL password. Do not use
-the sample credentials in production or commit real secrets.
-The base appsettings leave the production connection empty intentionally, so
-startup fails until it is configured. Local development defaults to localhost
-without a password and can be overridden with user secrets.
+the sample credentials in production or commit real secrets. Replace the
+Compose connection and PostgreSQL credentials through deployment-specific
+configuration; changing PostgreSQL initialization variables does not update
+credentials in an existing volume.
+The base appsettings default to `127.0.0.1:5432`, database `CodeForGood`, and
+user `CodeForGoodDbUser` for production, without a password. For password
+authentication, provide a complete connection string through an environment
+variable or secrets provider. `127.0.0.1` refers to the machine or container
+running the application; override the host if PostgreSQL runs elsewhere.
+Local development defaults to localhost with the `postgres` user and can be
+overridden with user secrets.
 
 ### Database setup
 

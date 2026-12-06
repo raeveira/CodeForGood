@@ -235,8 +235,10 @@ devices.
   without a password. It is a mock and must be replaced before production.
 - MVC actions use authorization attributes and state-changing forms use
   antiforgery validation. A real user and access-control model is still needed.
-- `docker-compose.yml` starts the web application and PostgreSQL and supplies a
-  connection string. Compose credentials are for development only.
+- `docker-compose.yml` starts the web application in Production mode and
+  PostgreSQL, and supplies a connection string. `docker-compose.dev.yml`
+  overrides the application environment to Development. Compose credentials
+  are for development only and must be replaced for deployment.
 - Startup applies ordered SQL migrations transactionally with an advisory lock
   and records checksums per schema. Development uses `development` and seeds
   sample data on first creation; other environments use `public` without

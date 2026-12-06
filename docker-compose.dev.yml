@@ -1,0 +1,4 @@
+services:
+  presentation:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
