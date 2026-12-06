@@ -18,6 +18,12 @@ public sealed class Module
         return new Module(name.Trim(), complexity);
     }
 
+    public static Module CreateFromDb(Guid id, string name, EIntegrationComplexity complexity)
+    {
+        Module module = new(name, complexity) { Id = id };
+        return module;
+    }
+
     public void Update(string name, EIntegrationComplexity complexity)
     {
         this.Name = name.Trim();

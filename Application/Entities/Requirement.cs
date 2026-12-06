@@ -42,6 +42,13 @@ public sealed class Requirement
         );
     }
 
+    public static Requirement CreateFromDb(Guid id, Guid dealId, string title, string description, ERequirementType type, ERequirementPriority priority, List<Guid> moduleIds, DateOnly? deadline)
+    {
+        Requirement requirement = new(id, dealId, title, description, type, priority, moduleIds);
+        requirement.Deadline = deadline;
+        return requirement;
+    }
+
     public void UpdateDetails(string title, string description, ERequirementType type, ERequirementPriority priority)
     {
         if (string.IsNullOrWhiteSpace(title))

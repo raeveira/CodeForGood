@@ -67,8 +67,7 @@ public class ModuleService
             throw new Exception("Module is in use by a requirement");
         }
 
-        module.Delete();
-        _modulesRepository.Update(module);
+        _modulesRepository.Remove(id);
     }
 
 }

@@ -3,7 +3,6 @@ using Infrastructure;
 using Infrastructure.Data;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Presentation.Hubs;
-using Microsoft.EntityFrameworkCore;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -18,15 +17,13 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddControllersWithViews();
 builder.Services.AddSignalR();
 builder.Services.AddApplication();
-builder.Services.AddInfrastructure();
-
-builder.Services.AddDbContext<CodeForGoodContext>(options =>
-    options.UseNpgsql(
-        builder.Configuration.GetConnectionString("DefaultConnection")
-    ).UseSnakeCaseNamingConvention()
-);
+builder.Services.AddInfrastructure(
+    builder.Configuration.GetConnectionString("DefaultConnection")
+        ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection is required."),
+    builder.Environment.IsDevelopment());
 
 WebApplication app = builder.Build();
+await DatabaseMigrator.MigrateAsync(app.Services);
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

@@ -1,141 +1,83 @@
-﻿using Application.Deals;
+using Application;
 using Application.Requirements;
-using Infrastructure.Data;
-using Infrastructure.Entities;
-using Microsoft.EntityFrameworkCore;
-using AppRequirement = Application.Requirements.Requirement;
-using InfraRequirement = Infrastructure.Entities.Requirement;
+using Npgsql;
+using NpgsqlTypes;
 
-namespace Infrastructure.Repositories
+namespace Infrastructure.Repositories;
+
+internal sealed class RequirementRepository(NpgsqlDataSource dataSource) : IRequirementRepository
 {
-    internal class RequirementRepository
+    private const string SelectSql = """
+        SELECT r.id, r.deal_id, r.title, r.description, r.type, r.priority, r.deadline,
+               ARRAY(SELECT mr.module_id FROM modules_requirements mr WHERE mr.requirement_id = r.id ORDER BY mr.module_id)
+        FROM requirements r
+        """;
+
+    private static Requirement Read(NpgsqlDataReader reader) => Requirement.CreateFromDb(
+        reader.GetGuid(0), reader.GetGuid(1), reader.GetString(2), reader.GetString(3),
+        (ERequirementType)(reader.GetInt32(4) - 1), (ERequirementPriority)(reader.GetInt32(5) - 1),
+        reader.GetFieldValue<Guid[]>(7).ToList(), reader.IsDBNull(6) ? null : reader.GetFieldValue<DateOnly>(6));
+
+    private IReadOnlyList<Requirement> Query(string suffix, Guid? id = null)
     {
-        private readonly CodeForGoodContext _codeForGoodContext;
-        public RequirementRepository(CodeForGoodContext codeForGoodContext)
+        using var command = dataSource.CreateCommand(SelectSql + " " + suffix);
+        if (id.HasValue) command.Parameters.AddWithValue("id", id.Value);
+        using var reader = command.ExecuteReader();
+        var result = new List<Requirement>();
+        while (reader.Read()) result.Add(Read(reader));
+        return result;
+    }
+
+    public IReadOnlyList<Requirement> GetAll() => Query("");
+    public IReadOnlyList<Requirement> GetByDealId(Guid dealId) => Query("WHERE r.deal_id=@id", dealId);
+    public Requirement? GetById(Guid requirementId) => Query("WHERE r.id=@id", requirementId).SingleOrDefault();
+
+    public void Add(Requirement requirement) => Write(requirement, false);
+    public void Update(Requirement requirement) => Write(requirement, true);
+
+    private void Write(Requirement requirement, bool update)
+    {
+        ArgumentNullException.ThrowIfNull(requirement);
+        using var connection = dataSource.OpenConnection();
+        using var transaction = connection.BeginTransaction();
+        string sql = update
+            ? "UPDATE requirements SET title=@title, description=@description, type=@type, priority=@priority, deadline=@deadline WHERE id=@id"
+            : "INSERT INTO requirements (id, deal_id, title, description, type, priority, deadline) VALUES (@id, @deal, @title, @description, @type, @priority, @deadline)";
+        using (var command = new NpgsqlCommand(sql, connection, transaction))
         {
-            _codeForGoodContext = codeForGoodContext;
+            command.Parameters.AddWithValue("id", requirement.Id);
+            if (!update) command.Parameters.AddWithValue("deal", requirement.DealId);
+            command.Parameters.AddWithValue("title", requirement.Title);
+            command.Parameters.AddWithValue("description", requirement.Description);
+            command.Parameters.AddWithValue("type", (int)requirement.Type + 1);
+            command.Parameters.AddWithValue("priority", (int)requirement.Priority + 1);
+            command.Parameters.AddWithValue("deadline", NpgsqlDbType.Date, (object?)requirement.Deadline ?? DBNull.Value);
+            if (command.ExecuteNonQuery() != 1)
+                throw new InvalidOperationException($"Requirement with ID {requirement.Id} not found.");
         }
 
-        private AppRequirement ConvertToAppRequirement(InfraRequirement infra, List<Guid> moduleIds)
+        if (update)
         {
-            ERequirementType type = (ERequirementType)infra.TypeId;
-            ERequirementPriority priority = (ERequirementPriority)infra.PriorityId;
-
-            return AppRequirement.Create(infra.DealId, infra.Title, infra.Description, type, priority, moduleIds);
+            using var command = new NpgsqlCommand("DELETE FROM modules_requirements WHERE requirement_id=@id", connection, transaction);
+            command.Parameters.AddWithValue("id", requirement.Id);
+            command.ExecuteNonQuery();
         }
-
-        private async Task<List<Guid>> GetModuleIds(Guid infraId)
+        foreach (Guid moduleId in requirement.ModuleIds)
         {
-            List<Guid> moduleIds = new List<Guid>();
-
-            List<ModuleRequirement> moduleRequirements = await _codeForGoodContext.ModuleRequirements.Where(mr => mr.RequirementId == infraId).ToListAsync();
-
-            foreach (ModuleRequirement moduleRequirement in moduleRequirements)
-            {
-                moduleIds.Add(moduleRequirement.ModuleId);
-            }
-
-            return moduleIds;
+            using var command = new NpgsqlCommand(
+                "INSERT INTO modules_requirements (module_id, requirement_id) VALUES (@module, @requirement)", connection, transaction);
+            command.Parameters.AddWithValue("module", moduleId);
+            command.Parameters.AddWithValue("requirement", requirement.Id);
+            command.ExecuteNonQuery();
         }
+        transaction.Commit();
+    }
 
-        private InfraRequirement ConvertToInfraRequirement(AppRequirement appRequirement)
-        {
-            int typeId = (int)appRequirement.Type;
-            int priorityId = (int)appRequirement.Priority;
-
-            return new InfraRequirement(appRequirement.Id, appRequirement.DealId, appRequirement.Title, appRequirement.Description, typeId, priorityId, appRequirement.Deadline);
-        }
-
-
-
-        // public methods
-
-        public async Task<IReadOnlyList<AppRequirement>> GetAll()
-        {
-            List<InfraRequirement> infraRequirements = await _codeForGoodContext.Requirements.ToListAsync();
-
-            List<AppRequirement> appRequirements = new List<AppRequirement>();
-
-            foreach (InfraRequirement infraRequirement in infraRequirements)
-            {
-                appRequirements.Add(ConvertToAppRequirement(infraRequirement, await GetModuleIds(infraRequirement.Id)));
-            }
-
-            IReadOnlyList<AppRequirement> requirements = appRequirements;
-
-            return requirements;
-        }
-
-        public async Task<IReadOnlyList<AppRequirement>> GetByDealId(Guid dealId)
-        {
-            List<InfraRequirement> infraRequirements = await _codeForGoodContext.Requirements.Where(d => d.DealId == dealId).ToListAsync();
-
-            List<AppRequirement> appRequirements = new List<AppRequirement>();
-
-            foreach (InfraRequirement infraRequirement in infraRequirements)
-            {
-                appRequirements.Add(ConvertToAppRequirement(infraRequirement, await GetModuleIds(infraRequirement.Id)));
-            }
-
-            IReadOnlyList<AppRequirement> requirements = appRequirements;
-
-            return requirements;
-        }
-
-        public async Task<AppRequirement?> GetById(Guid id)
-        {
-            InfraRequirement? infraRequirement = await _codeForGoodContext.Requirements.Where(d => d.Id == id).FirstOrDefaultAsync();
-
-            if (infraRequirement == null)
-                return null;
-
-            return ConvertToAppRequirement(infraRequirement, await GetModuleIds(infraRequirement.Id));
-        }
-
-        public async Task Add(AppRequirement appRequirement)
-        {
-            InfraRequirement infraRequirement = ConvertToInfraRequirement(appRequirement);
-
-            await _codeForGoodContext.Requirements.AddAsync(infraRequirement);
-            await _codeForGoodContext.SaveChangesAsync();
-        }
-
-        public async Task Update(AppRequirement appRequirement)
-        {
-            if (appRequirement is null)
-                throw new ArgumentNullException(nameof(appRequirement));
-
-            InfraRequirement? existingRequirement = await _codeForGoodContext.Requirements.Where(er => er.Id == appRequirement.Id).FirstOrDefaultAsync();
-
-            if (existingRequirement is null)
-                throw new InvalidOperationException($"Requirement with ID {appRequirement.Id} not found.");
-
-            existingRequirement.Title = appRequirement.Title;
-            existingRequirement.Description = appRequirement.Description;
-            existingRequirement.TypeId = (int)appRequirement.Type;
-            existingRequirement.PriorityId = (int)appRequirement.Priority;
-
-            List<ModuleRequirement> existingModuleRequirements = await _codeForGoodContext.ModuleRequirements.Where(mr => mr.RequirementId == appRequirement.Id).ToListAsync();
-
-            _codeForGoodContext.ModuleRequirements.RemoveRange(existingModuleRequirements);
-
-            foreach (Guid moduleId in appRequirement.ModuleIds)
-            {
-                _codeForGoodContext.ModuleRequirements.Add(new ModuleRequirement(Guid.NewGuid(), appRequirement.Id, moduleId));
-            }
-            
-            await _codeForGoodContext.SaveChangesAsync();
-        }
-
-        public async Task Remove(AppRequirement appRequirement)
-        {
-            var infraRequirement = await _codeForGoodContext.Deals.FirstOrDefaultAsync(d => d.Id == appRequirement.Id);
-
-            if (infraRequirement == null)
-                throw new Exception(nameof(appRequirement));
-
-            _codeForGoodContext.Deals.Remove(infraRequirement);
-            await _codeForGoodContext.SaveChangesAsync();
-        }
-    }  
+    public void Remove(Requirement requirement)
+    {
+        ArgumentNullException.ThrowIfNull(requirement);
+        using var command = dataSource.CreateCommand("DELETE FROM requirements WHERE id=@id");
+        command.Parameters.AddWithValue("id", requirement.Id);
+        command.ExecuteNonQuery();
+    }
 }

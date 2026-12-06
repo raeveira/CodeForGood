@@ -27,7 +27,9 @@ public sealed class Message
             throw new ArgumentException("A message needs text content.");
 
         Guid generatedId = Guid.NewGuid();
-        DateTime currentTime = DateTime.UtcNow;
+        DateTime now = DateTime.UtcNow;
+        // PostgreSQL timestamps have microsecond precision; keep live message cursors identical to stored values.
+        DateTime currentTime = new(now.Ticks - now.Ticks % 10, DateTimeKind.Utc);
 
         return new Message(
             generatedId,
@@ -36,6 +38,15 @@ public sealed class Message
             text.Trim(),
             currentTime
         );
+    }
+
+    public static Message CreateFromDb(Guid id, Guid requirementId, string author, string text, DateTime sentAt, DateOnly? requestedDeadline, bool deadlineAdapted)
+    {
+        return new Message(id, requirementId, author, text, sentAt)
+        {
+            RequestedDeadline = requestedDeadline,
+            DeadlineAdapted = deadlineAdapted
+        };
     }
 
     public void UpdateText(string newText)

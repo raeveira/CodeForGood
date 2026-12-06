@@ -1,74 +1,58 @@
-﻿using Application.Deals;
-using Infrastructure.Data;
-using Microsoft.EntityFrameworkCore;
-using AppDeal = Application.Deals.Deal;
-using InfraDeal = Infrastructure.Entities.Deal;
+using Application;
+using Application.Deals;
+using Npgsql;
 
-namespace Infrastructure.Repositories
+namespace Infrastructure.Repositories;
+
+internal sealed class DealRepository(NpgsqlDataSource dataSource) : IDealRepository
 {
-    internal class DealRepository
+    private static Deal Read(NpgsqlDataReader reader) => Deal.CreateFromDb(
+        reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetString(3),
+        reader.GetFieldValue<DateOnly>(4), (EDealStatus)(reader.GetInt32(5) - 1), reader.GetDateTime(6));
+
+    public IReadOnlyList<Deal> GetAll()
     {
-        private readonly CodeForGoodContext _codeForGoodContext;
+        using var command = dataSource.CreateCommand("SELECT id, title, customer, description, estimated_deadline, status, created_at FROM deals");
+        using var reader = command.ExecuteReader();
+        var result = new List<Deal>();
+        while (reader.Read()) result.Add(Read(reader));
+        return result;
+    }
 
-        public DealRepository(CodeForGoodContext codeForGoodContext)
-        {
-            _codeForGoodContext = codeForGoodContext;
-        }
+    public Deal? GetById(Guid id)
+    {
+        using var command = dataSource.CreateCommand("SELECT id, title, customer, description, estimated_deadline, status, created_at FROM deals WHERE id = @id");
+        command.Parameters.AddWithValue("id", id);
+        using var reader = command.ExecuteReader();
+        return reader.Read() ? Read(reader) : null;
+    }
 
-        public async Task<IReadOnlyList<AppDeal>> GetAll()
-        {
-            List<InfraDeal> infraDeals = await _codeForGoodContext.Deals.ToListAsync();
+    public void Add(Deal deal) => Write(deal, false);
+    public void Update(Deal deal) => Write(deal, true);
 
-            List<AppDeal> appDeals = new List<AppDeal>();
+    private void Write(Deal deal, bool update)
+    {
+        ArgumentNullException.ThrowIfNull(deal);
+        string sql = update
+            ? "UPDATE deals SET title=@title, customer=@customer, description=@description, estimated_deadline=@deadline, status=@status WHERE id=@id"
+            : "INSERT INTO deals (id, title, customer, description, estimated_deadline, status, created_at) VALUES (@id, @title, @customer, @description, @deadline, @status, @created)";
+        using var command = dataSource.CreateCommand(sql);
+        command.Parameters.AddWithValue("id", deal.Id);
+        command.Parameters.AddWithValue("title", deal.Title);
+        command.Parameters.AddWithValue("customer", deal.Customer);
+        command.Parameters.AddWithValue("description", deal.Description);
+        command.Parameters.AddWithValue("deadline", deal.EstimatedDeadline);
+        command.Parameters.AddWithValue("status", (int)deal.Status + 1);
+        if (!update) command.Parameters.AddWithValue("created", deal.CreatedAt);
+        if (command.ExecuteNonQuery() != 1)
+            throw new InvalidOperationException($"Deal with ID {deal.Id} not found.");
+    }
 
-            foreach (InfraDeal infra in infraDeals)
-            {
-                EDealStatus dealStatus = (EDealStatus)infra.StatusId;
-                appDeals.Add(AppDeal.CreateFromDb(infra.Id, infra.Title, infra.Customer, infra.Description, infra.EstimatedDeadline, dealStatus, infra.CreatedAt));
-            }
-
-            IReadOnlyList<AppDeal> deals = appDeals;
-            return deals;
-        }
-
-        public async Task<AppDeal?> GetById(Guid id)
-        {
-            InfraDeal? infraDeal = await _codeForGoodContext.Deals.Where(u => u.Id == id).FirstOrDefaultAsync();
-
-            if (infraDeal == null)
-                return null;
-
-            EDealStatus dealStatus = (EDealStatus)infraDeal.StatusId;
-            return AppDeal.CreateFromDb(infraDeal.Id, infraDeal.Title, infraDeal.Customer, infraDeal.Description, infraDeal.EstimatedDeadline, dealStatus, infraDeal.CreatedAt);
-        }
-
-        public async Task Add(AppDeal appDeal)
-        {
-            int dealStatusId = (int)appDeal.Status;
-            InfraDeal infraDeal = new InfraDeal(appDeal.Id, appDeal.Title, appDeal.Customer, appDeal.Description, appDeal.EstimatedDeadline, dealStatusId, appDeal.CreatedAt);
-
-            await _codeForGoodContext.Deals.AddAsync(infraDeal);
-            await _codeForGoodContext.SaveChangesAsync();
-        }
-
-        public async Task Update(AppDeal appDeal)
-        {
-            int dealStatusId = (int)appDeal.Status;
-            InfraDeal infraDeal = new InfraDeal(appDeal.Id, appDeal.Title, appDeal.Customer, appDeal.Description, appDeal.EstimatedDeadline, dealStatusId, appDeal.CreatedAt);
-
-            _codeForGoodContext.Deals.Update(infraDeal);
-            await _codeForGoodContext.SaveChangesAsync();
-        }
-
-        public async Task Remove(AppDeal appDeal)
-        {
-            var infraDeal = await _codeForGoodContext.Deals.FirstOrDefaultAsync(d => d.Id == appDeal.Id);
-
-            if (infraDeal == null)
-                throw new Exception(nameof(appDeal));
-
-            _codeForGoodContext.Deals.Remove(infraDeal);
-            await _codeForGoodContext.SaveChangesAsync();
-        }
+    public void Remove(Deal deal)
+    {
+        ArgumentNullException.ThrowIfNull(deal);
+        using var command = dataSource.CreateCommand("DELETE FROM deals WHERE id=@id");
+        command.Parameters.AddWithValue("id", deal.Id);
+        command.ExecuteNonQuery();
     }
 }

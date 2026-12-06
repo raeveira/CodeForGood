@@ -35,7 +35,7 @@ public sealed class Deal
         Description = description;
         EstimatedDeadline = estimatedDeadline;
         Status = EDealStatus.TalkingStage;
-        CreatedAt = DateTime.Now;
+        CreatedAt = DateTime.UtcNow;
     }
 
     public static Deal Create(string title, string customer, string description, DateOnly estimatedDeadline)

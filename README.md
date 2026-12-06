@@ -28,7 +28,7 @@ collaborate on customer deals. It connects deal details and requirements with
 requirement-specific chats and a reusable module library, keeping discussions
 and decisions alongside the work they concern.
 
-The application currently uses mock authentication and temporary data storage;
+The application currently uses mock authentication;
 it is intended for development and demonstration, not production use.
 
 ## Preview
@@ -54,9 +54,9 @@ it is intended for development and demonstration, not production use.
 | --- | --- |
 | Frontend | ASP.NET Core MVC, Razor views, JavaScript, CSS, Bootstrap |
 | Backend | C#, ASP.NET Core 10, SignalR |
-| Data | Database integration planned |
-| Infrastructure | Docker and Docker Compose; PostgreSQL is included in Compose but not yet connected |
-| Testing | No automated test project is currently included |
+| Data | PostgreSQL, versioned SQL migrations |
+| Infrastructure | Docker and Docker Compose |
+| Testing | xUnit, optional PostgreSQL integration tests |
 
 ## Architecture
 
@@ -67,8 +67,8 @@ The application follows a layered structure:
 - **Infrastructure** implements the repository interfaces.
 
 Controllers call application services, which use repository interfaces to access
-data. SignalR notifies connected clients about chat changes. Data currently
-resets when the application restarts; database integration is planned.
+data. SignalR notifies connected clients about chat changes. Application data
+is persisted in PostgreSQL.
 
 ### Project Structure
 
@@ -90,8 +90,7 @@ CodeForGood/
 - [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 - Git
 - Docker and Docker Compose (optional, for the container setup)
-
-No database server is required for the local .NET setup.
+- PostgreSQL (required for the local .NET setup)
 
 ### Installation
 
@@ -109,7 +108,11 @@ dotnet restore CodeForGood.slnx
 dotnet build CodeForGood.slnx
 ```
 
-**3. Run the application**
+**3. Configure and run the application**
+
+Create a PostgreSQL database and set `ConnectionStrings__DefaultConnection` to
+its connection string (for example via .NET user secrets or an environment
+variable). Do not commit credentials.
 
 ```bash
 dotnet run --project Presentation --launch-profile http
@@ -134,10 +137,29 @@ containers with `docker compose down`.
 | --- | --- | --- |
 | `ASPNETCORE_ENVIRONMENT` | Sets the ASP.NET Core environment; launch profiles and Compose use `Development`. | No |
 | `ASPNETCORE_URLS` | Sets the listening URLs; the container listens on port 8080. | No |
-| `ConnectionStrings__DefaultConnection` | PostgreSQL connection string supplied by Compose; not currently used by the application. | No |
+| `ConnectionStrings__DefaultConnection` | PostgreSQL connection string. Compose supplies a development value. | Yes |
 
 The Compose file contains a development-only PostgreSQL password. Do not use
 the sample credentials in production or commit real secrets.
+
+### Database setup
+
+Startup applies the ordered SQL files in `Infrastructure/Migrations` in a
+transaction. Migration names and checksums are recorded in each schema; never
+edit an applied migration, add a new numbered SQL file instead. Startup fails
+if migration history is incompatible or a migration fails. Back up production
+data before deploying migrations. The database must already exist, and the
+configured user needs permission to create the schema and tables and apply
+future migrations.
+
+Development uses the `development` schema and loads
+`Infrastructure/Migrations/seed_data.sql` once, when its migration history is first created.
+Subsequent startups do not restore deleted or changed seed data. Every other
+environment, including production, uses the `public` schema without sample
+data. The schemas are isolated even when they share a database. Existing tables
+without this application's migration history are not automatically adopted;
+use a new database or migrate existing data separately. Deleting a deal deletes
+its requirements and messages; deleting a requirement deletes its messages.
 
 ## Usage
 
@@ -158,12 +180,15 @@ not sync across devices.
 
 ## Testing
 
-There is currently no automated test project in the solution. To check that the
-application compiles, run:
+Run the unit tests with:
 
 ```bash
-dotnet build CodeForGood.slnx
+dotnet test CodeForGood.Tests/CodeForGood.Tests.csproj
 ```
+
+PostgreSQL integration tests are skipped unless `CFG_TEST_POSTGRES` contains a
+connection string to a test server. The configured user must be allowed to
+create and drop databases; each test creates and removes its own database.
 
 ## Documentation
 
