@@ -180,15 +180,20 @@ not sync across devices.
 
 ## Testing
 
-Run the unit tests with:
+Run the tests with:
 
 ```bash
-dotnet test CodeForGood.Tests/CodeForGood.Tests.csproj
+dotnet test Tests/CodeForGood.Tests.csproj
 ```
 
 PostgreSQL integration tests are skipped unless `CFG_TEST_POSTGRES` contains a
 connection string to a test server. The configured user must be allowed to
 create and drop databases; each test creates and removes its own database.
+To collect line and branch coverage with the existing Coverlet collector:
+
+```bash
+dotnet test Tests/CodeForGood.Tests.csproj --collect:"XPlat Code Coverage"
+```
 
 ## Documentation
 
