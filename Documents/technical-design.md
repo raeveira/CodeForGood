@@ -3,8 +3,8 @@
 ## 1. Scope and current state
 
 This document describes the current implementation and its principal data flows.
-The [database design](database-design.md) is a proposal derived from the
-entities, not a description of a deployed database or existing migrations.
+The [database design](database-design.md) describes the PostgreSQL schema,
+relationships, and migrations.
 
 ## 2. Technology and structure
 
@@ -12,13 +12,14 @@ entities, not a description of a deployed database or existing migrations.
 | --- | --- | --- |
 | [Presentation](../Presentation) | HTTP, rendering, browser interactions, real-time delivery | ASP.NET Core MVC controllers, Razor views, view models, JavaScript, CSS, SignalR hub |
 | [Application](../Application) | Business operations and domain data | Entities, enums, DTOs, services, service and repository interfaces |
-| [Infrastructure](../Infrastructure) | Repository implementations | Mock repositories and dependency registration |
+| [Infrastructure](../Infrastructure) | Persistence and database setup | PostgreSQL repositories, SQL migrations, development seed, and dependency registration |
 
 All three projects target .NET 10. `Presentation` references `Application` and
 `Infrastructure`; `Infrastructure` references `Application`. At startup,
 `Program.cs` registers MVC, cookie authentication, SignalR, and both layers'
-dependencies. Application services are scoped; mock repositories are registered
-as singletons. The current repositories do not persist data.
+dependencies. Application services and PostgreSQL repositories are scoped; a
+shared Npgsql data source supplies connections. The repositories persist
+application entities in PostgreSQL.
 
 Razor renders the initial page and form posts return redirects. JavaScript
 handles chat history, SignalR events, attention indicators, sorting preferences,
@@ -28,7 +29,7 @@ CDN, so those features depend on the corresponding client scripts being reachabl
 ## 3. Example class diagram: send a message through the layers
 
 The diagram focuses on an ordinary message, not the `/deadline` branch.
-Arrows show dependencies or use; they do not imply ownership or a database.
+Arrows show dependencies or use, rather than ownership.
 
 ```mermaid
 classDiagram
@@ -53,7 +54,7 @@ classDiagram
         <<interface>>
         +Add(message)
     }
-    class MockMessageRepository {
+    class MessageRepository {
         +Add(message)
     }
     class MessageResponseDto
@@ -67,7 +68,7 @@ classDiagram
     IMessageService <|.. MessageService
     MessageService --> Message : creates
     MessageService --> IMessageRepository : adds
-    IMessageRepository <|.. MockMessageRepository
+    IMessageRepository <|.. MessageRepository
     MessageService --> MessageResponseDto : returns
     HomeController --> HubContext : broadcasts
     HubContext ..> MessageHub : hub type
@@ -86,7 +87,7 @@ classDiagram
 
 See [HomeController.cs](../Presentation/Controllers/HomeController.cs),
 [MessageService.cs](../Application/Services/MessageService.cs), and
-[MockMessageRepository.cs](../Infrastructure/MockMessageRepository.cs).
+[MessageRepository.cs](../Infrastructure/Repositories/MessageRepository.cs).
 
 ## 4. Application-layer class diagram
 
@@ -137,7 +138,6 @@ classDiagram
         +string Name
         +EIntegrationComplexity Complexity
         +Update(...)
-        +Delete()
     }
     class IDealService
     <<interface>> IDealService
@@ -185,8 +185,8 @@ classDiagram
 ```
 
 `ModuleService` is a concrete service rather than an interface-based service.
-The entity associations shown are logical relationships; current mock
-repositories do not enforce database foreign keys.
+The associations shown are represented by foreign keys and a join table in
+PostgreSQL.
 
 ## 5. Important behavior
 
@@ -221,9 +221,8 @@ Module selections are deduplicated and validated against the module repository.
 
 `ModulesController` requires the Developer role and paginates the sorted module
 list in pages of 12. `ModuleService` validates names and complexity and prevents
-deleting a module referenced by a requirement. The mock delete implementation
-currently clears the module's ID before attempting an update, so deletion should
-be verified and corrected when implementing persistent storage.
+deleting a module referenced by a requirement. The database also prevents
+deleting a referenced module.
 
 Attention indicators use the latest incoming message ID per requirement and a
 pending deadline flag. Read state and filters are stored in browser local
@@ -236,25 +235,33 @@ devices.
   without a password. It is a mock and must be replaced before production.
 - MVC actions use authorization attributes and state-changing forms use
   antiforgery validation. A real user and access-control model is still needed.
-- `docker-compose.yml` starts the web application and PostgreSQL, but the
-  registered repositories are mocks and the PostgreSQL connection is not used.
-  Compose credentials are for development only.
-- Current data is process-local and is lost on restart. Multiple application
-  instances would not share it. The deadline adaptation updates multiple objects
-  without a database transaction; a persistent implementation should make the
-  operation atomic.
-- No automated test project is currently included. See the [README](../README.md)
-  for build and startup commands.
+- `docker-compose.yml` starts the web application and PostgreSQL and supplies a
+  connection string. Compose credentials are for development only.
+- Startup applies ordered SQL migrations transactionally with an advisory lock
+  and records checksums per schema. Development uses `development` and seeds
+  sample data on first creation; other environments use `public` without
+  sample data. The database must exist and the connection string must be
+  configured before startup.
+- PostgreSQL data persists across restarts. Deleting a deal cascades to its
+  requirements, messages, and module links; deleting a requirement cascades to
+  its messages and module links.
+- Deadline adaptation updates the deal, requirement, and message through
+  separate repository calls and is not atomic across those changes.
+- The xUnit test project includes PostgreSQL integration tests that run when a
+  test server is configured. See the [README](../README.md) for configuration,
+  build, startup, and test commands.
 
 ## 7. Source references
 
 - [Program.cs](../Presentation/Program.cs) and
-  [dependency registration](../Application/DependencyInjection.cs)
+  [dependency registration](../Infrastructure/DependencyInjection.cs)
 - [HomeController.cs](../Presentation/Controllers/HomeController.cs),
   [ModulesController.cs](../Presentation/Controllers/ModulesController.cs),
   and [MessageHub.cs](../Presentation/Hubs/MessageHub.cs)
 - [Application entities](../Application/Entities) and
   [services](../Application/Services)
-- [Infrastructure repositories](../Infrastructure)
+- [Infrastructure repositories](../Infrastructure/Repositories),
+  [migrations](../Infrastructure/Migrations), and
+  [database migrator](../Infrastructure/Data/DatabaseMigrator.cs)
 - [Chat client](../Presentation/wwwroot/js/message-chat.js) and
   [attention client](../Presentation/wwwroot/js/deals-attention.js)

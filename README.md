@@ -197,7 +197,7 @@ create and drop databases; each test creates and removes its own database.
 - [Usage](#usage)
 - [Design document](Documents/design-document.md)
 - [Technical design document](Documents/technical-design.md)
-- [Proposed database design](Documents/database-design.md)
+- [Database design](Documents/database-design.md)
 
 ## Roadmap
 

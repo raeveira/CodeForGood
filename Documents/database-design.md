@@ -1,120 +1,145 @@
-# Proposed Database Design: Code for Good Sales to Dev
+# Database Design: Code for Good Sales to Dev
 
-## 1. Status and scope
+## 1. Scope
 
-This is a proposed relational design based on the current
-[application entities](../Application/Entities). It is **not implemented**:
-the application currently registers mock repositories and does not connect to
-the PostgreSQL container in Docker Compose. Names, constraints, delete behavior,
-and migrations need agreement before implementation.
+The application persists deals, requirements, modules, and messages in
+PostgreSQL. The schema is defined by the
+[initial SQL migration](../Infrastructure/Migrations/001_initial.sql);
+the [application entities](../Application/Entities) are mapped by the
+[infrastructure repositories](../Infrastructure/Repositories).
 
 ## 2. Entity-relationship diagram
 
 ```mermaid
 erDiagram
-    DEAL ||--o{ REQUIREMENT : contains
-    REQUIREMENT ||--o{ MESSAGE : has
-    REQUIREMENT ||--o{ REQUIREMENT_MODULE : references
-    MODULE ||--o{ REQUIREMENT_MODULE : referenced_by
+    DEAL_STATUSES ||--o{ DEALS : status
+    DEALS ||--o{ REQUIREMENTS : contains
+    REQUIREMENT_TYPES ||--o{ REQUIREMENTS : type
+    REQUIREMENT_PRIORITIES ||--o{ REQUIREMENTS : priority
+    REQUIREMENTS ||--o{ MESSAGES : has
+    REQUIREMENTS ||--o{ MODULES_REQUIREMENTS : references
+    MODULES ||--o{ MODULES_REQUIREMENTS : referenced_by
+    MODULE_COMPLEXITIES ||--o{ MODULES : complexity
 
-    DEAL {
+    DEALS {
         uuid id PK
-        text title
-        text customer
+        varchar title
+        varchar customer
         text description
         date estimated_deadline
-        text status
-        timestamp created_at
+        integer status FK
+        timestamptz created_at
     }
-    REQUIREMENT {
+    REQUIREMENTS {
         uuid id PK
         uuid deal_id FK
-        text title
+        varchar title
         text description
-        text type
-        text priority
+        integer type FK
+        integer priority FK
         date deadline "nullable"
     }
-    MESSAGE {
+    MESSAGES {
         uuid id PK
         uuid requirement_id FK
-        text author
+        varchar author
         text text
-        timestamptz sent_at
+        timestamptz send_at
         date requested_deadline "nullable"
         boolean deadline_adapted
     }
-    MODULE {
+    MODULES {
         uuid id PK
         varchar name
-        text complexity
+        integer complexity FK
     }
-    REQUIREMENT_MODULE {
-        uuid requirement_id PK, FK
+    MODULES_REQUIREMENTS {
         uuid module_id PK, FK
+        uuid requirement_id PK, FK
+    }
+    DEAL_STATUSES {
+        integer id PK
+        varchar status
+    }
+    REQUIREMENT_TYPES {
+        integer id PK
+        varchar type
+    }
+    REQUIREMENT_PRIORITIES {
+        integer id PK
+        varchar priority
+    }
+    MODULE_COMPLEXITIES {
+        integer id PK
+        varchar complexity
     }
 ```
 
-One deal has zero or more requirements; each requirement belongs to one deal.
-A requirement has zero or more messages; each message belongs to one
-requirement. Requirements and modules have a many-to-many association. The
-proposed join table represents `Requirement.ModuleIds` and prevents duplicate
-pairs.
+Each requirement belongs to one deal, and each message belongs to one
+requirement. Requirements and modules have a many-to-many association through
+`modules_requirements`, which represents `Requirement.ModuleIds` and prevents
+duplicate pairs.
 
-## 3. Proposed tables
+## 3. Tables and values
 
-Unless stated otherwise, columns are required. Types below use PostgreSQL names.
-Text lengths and additional constraints should be agreed before creating migrations.
+All columns are required unless noted. `varchar` columns below have a maximum
+length of 255. Entity UUIDs default to `gen_random_uuid()` when not supplied.
 
 | Table | Columns and purpose |
 | --- | --- |
-| `deal` | `id` UUID primary key; `title`, `customer`, `description` text; `estimated_deadline` date; `status` text; `created_at` timestamp. |
-| `requirement` | `id` UUID primary key; `deal_id` UUID foreign key to `deal`; `title`, `description`, `type`, `priority` text; nullable `deadline` date. |
-| `message` | `id` UUID primary key; `requirement_id` UUID foreign key to `requirement`; `author`, `text` text; `sent_at` timestamp with time zone; nullable `requested_deadline` date; `deadline_adapted` boolean. |
-| `module` | `id` UUID primary key; `name` varchar(100); `complexity` text. The 100-character limit follows the current module input validation. |
-| `requirement_module` | Composite primary key (`requirement_id`, `module_id`), each also a foreign key to its parent table. |
+| `deals` | `id` UUID primary key; `title`, `customer` varchar; `description` text; `estimated_deadline` date; `status` integer foreign key to `deal_statuses`; `created_at` timestamptz, defaulting to `now()`. |
+| `requirements` | `id` UUID primary key; `deal_id` UUID foreign key to `deals`; `title` varchar; `description` text; `type` and `priority` integer foreign keys to their lookup tables; nullable `deadline` date. |
+| `messages` | `id` UUID primary key; `requirement_id` UUID foreign key to `requirements`; `author` varchar; `text` text; `send_at` timestamptz, defaulting to `now()`; nullable `requested_deadline` date; `deadline_adapted` boolean, defaulting to `false`. |
+| `modules` | `id` UUID primary key; unique `name` varchar; `complexity` integer foreign key to `module_complexities`. |
+| `modules_requirements` | Composite primary key (`module_id`, `requirement_id`); each column is also a foreign key to its parent. |
+| `deal_statuses`, `requirement_types`, `requirement_priorities`, `module_complexities` | Integer primary keys and unique varchar names for the corresponding enum values. |
+| `schema_migrations` | Migration `name` text primary key and `checksum` text, maintained separately in each schema by the migrator. |
 
-Suggested enum values are the exact C# enum names:
+Lookup IDs and names are inserted by the initial migration:
 
-| Column | Values |
+| Lookup table | IDs and values |
 | --- | --- |
-| `deal.status` | `TalkingStage`, `DiscussionStage`, `OpenForDevelopment`, `InDevelopment`, `AwaitingApproval`, `Completed`, `Archived` |
-| `requirement.type` | `Functional`, `Technical`, `NonFunctional` |
-| `requirement.priority` | `Low`, `Medium`, `High` |
-| `module.complexity` | `PlugAndPlay`, `ConfigurationNeeded`, `CustomIntegration` |
+| `deal_statuses` | 1 `TalkingStage`, 2 `DiscussionStage`, 3 `OpenForDevelopment`, 4 `InDevelopment`, 5 `AwaitingApproval`, 6 `Completed`, 7 `Archived` |
+| `requirement_types` | 1 `Functional`, 2 `Technical`, 3 `NonFunctional` |
+| `requirement_priorities` | 1 `Low`, 2 `Medium`, 3 `High` |
+| `module_complexities` | 1 `PlugAndPlay`, 2 `ConfigurationNeeded`, 3 `CustomIntegration` |
 
-Storing enum names is a proposal; the implementation should define stable
-mapping and constraints rather than rely on display labels. Message authors are
-currently strings, not user entities. User accounts and foreign keys for authors
-are outside this entity-derived design and need a separate authentication design.
+Deal status, requirement type, and priority enums are zero-based in C#; their
+repositories add one when writing and subtract one when reading. Module
+complexity values already match their database IDs. Authors are strings, not
+foreign keys to user accounts.
 
 ## 4. Constraints and indexing
 
-- Foreign keys should prevent orphan requirements, messages, and module links.
-  Decide explicitly whether deleting a deal or requirement cascades to its
-  children, is restricted, or uses soft deletion; current mock repositories do
-  not establish a database policy.
-- Restrict deleting a referenced module to match the service's current rule.
-- Consider a check ensuring `deadline_adapted` cannot be true without a
-  `requested_deadline`. The application validates pending requests before
-  adapting them.
-- Index `requirement(deal_id)` for deal detail pages and
-  `message(requirement_id, sent_at DESC, id DESC)` for chat history and latest
-  message queries. Index `requirement_module(module_id)` for reference checks.
-- Message pagination uses both time and ID. Verify that database UUID ordering
-  and cursor comparison match the repository implementation, especially when
-  timestamps are equal; otherwise update both sides to use one consistent order.
-- `Message.SentAt` is created in UTC, while `Deal.CreatedAt` currently uses
-  local `DateTime.Now`. Agree on a UTC migration and handling of existing
-  timestamps before standardizing storage.
+- Deleting a deal cascades to its requirements, their messages, and module
+  links. Deleting a requirement cascades to its messages and module links.
+- A module referenced by a requirement cannot be deleted; `ModuleService` also
+  checks for references before deletion.
+- The `messages_requirement_sent_idx` index covers
+  (`requirement_id`, `send_at DESC`, `id DESC`). Chat pagination orders and
+  compares both timestamp and UUID, including when timestamps are equal.
+- Deal creation and message timestamps use UTC. Messages are created with
+  microsecond precision to match PostgreSQL timestamps and pagination cursors.
+- The database does not currently enforce a relationship between
+  `requested_deadline` and `deadline_adapted`; pending request validation is
+  handled by the application.
 
-## 5. Implementation considerations
+## 5. Migrations and environments
 
-1. Choose a persistence library and map entities, enum values, and the join table.
-2. Define migrations, foreign-key deletion rules, indexes, and data retention.
-3. Replace mock repository registrations and configure a secure database
-   connection; do not use development credentials in production.
-4. Make deadline adaptation transactional across the deal, requirement, and
-   message, and define concurrency behavior.
-5. Add integration tests for constraints, pagination boundaries, concurrent
-   updates, and persistence across restarts.
+Startup applies embedded, numbered SQL migrations in order, within a
+transaction and under an advisory lock. The migrator records names and
+checksums in `schema_migrations` and fails on changed, missing, or incompatible
+history. Add a new numbered migration rather than editing one already applied.
+
+Development uses the `development` schema and runs
+[seed_data.sql](../Infrastructure/Migrations/seed_data.sql) only when that
+schema's migration history is first created. Seed chat authors are Sales or
+Developer. Other environments, including production, use `public` without
+sample data. Each schema has its own migration history; existing tables without
+that history are not automatically adopted. The database and appropriate
+permissions must exist before startup.
+
+Deadline adaptation currently updates the deal, requirement, and message
+through separate repository calls; it is not one database transaction.
+See the [technical design](technical-design.md) and [README](../README.md)
+for application flows and configuration.
