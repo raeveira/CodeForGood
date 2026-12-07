@@ -246,7 +246,10 @@ dotnet test Tests/CodeForGood.Tests.csproj --collect:"XPlat Code Coverage"
 
 ## Roadmap
 
-Potential areas for future work includes production-ready authentication.
+Potential areas for future work:
+
+- Production-ready authentication.
+- Update deal status changes in real time for other users.
 
 ## Contributing
 
