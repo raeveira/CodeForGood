@@ -20,6 +20,7 @@
     function selectCommand() {
         previousText = input.value;
         const existingDate = input.value.trim().match(/^\/deadline\s+(\d{4}-\d{2}-\d{2})$/i);
+        date.setCustomValidity('');
         date.value = existingDate ? existingDate[1] : '';
         input.hidden = true;
         composer.hidden = false;
@@ -36,6 +37,14 @@
         input.focus();
         popup.hidden = true;
     });
+
+    date.addEventListener('invalid', () => {
+        if (date.validity.badInput) {
+            date.setCustomValidity('Please enter a valid date.');
+        }
+    });
+    date.addEventListener('input', () => date.setCustomValidity(''));
+    date.addEventListener('change', () => date.setCustomValidity(''));
 
     form.addEventListener('submit', event => {
         if (date.disabled) return;
