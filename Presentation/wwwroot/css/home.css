@@ -361,24 +361,6 @@
     border-left: 1px solid #D9D9D9;
 }
 
-.DealInfo.HasRequirement {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    overflow: hidden;
-}
-
-.DealInfo.HasRequirement .DealInfoSummary {
-    flex: 0 1 auto;
-    min-height: 0;
-    max-height: 60%;
-    overflow-y: auto;
-}
-
-.DealInfo.HasRequirement > .Divider {
-    flex-shrink: 0;
-}
-
 .RequirementsListView {
     display: flex;
     flex-direction: column;
@@ -423,7 +405,7 @@
 }
 .RequirementsListGrid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
     gap: 1.5rem;
 }
 
@@ -934,7 +916,7 @@
         gap: 0.5rem;
         min-height: 0;
         margin-bottom: 0.75rem;
-        overflow-y: auto;
+        overflow: visible;
     }
     
     .ModuleTag {
@@ -1335,4 +1317,235 @@
     max-height: 90vh;
     overflow-y: auto;
     position: relative;
+}
+
+.DealSearch {
+    width: 100%;
+    min-width: 0;
+    margin-bottom: 1rem;
+    padding: 0.6rem;
+    border: 1px solid #cbc9d4;
+    border-radius: 6px;
+}
+
+.DealInfo, .DealCard, .RequirementCard, .DealTitle {
+    overflow-wrap: anywhere;
+}
+
+.MobilePanelToolbar,
+.MobilePanelClose,
+.MobilePanelBackdrop {
+    display: none;
+}
+
+@media (max-width: 1100px) {
+    .DealDetails {
+        flex-direction: column;
+        height: auto;
+    }
+
+    .DealContent {
+        flex: none;
+        border-right: 0;
+    }
+
+    .DealChat {
+        height: max(400px, 60vh);
+    }
+
+    .DealInfo {
+        width: 100%;
+        border-left: 0;
+        border-top: 1px solid #D9D9D9;
+        overflow: visible;
+    }
+
+    .RequirementsListView {
+        height: auto;
+    }
+}
+
+@media (max-width: 768px) {
+    body {
+        overflow: auto;
+    }
+
+    .HomeMain {
+        height: auto;
+        min-height: calc(100vh - 90px);
+    }
+
+    .Sidebar {
+        flex: none;
+        max-height: 40vh;
+        padding: 1rem;
+    }
+
+    .HomeContent {
+        overflow: visible;
+    }
+
+    .RequirementsListView {
+        padding: 1rem;
+    }
+
+    .DealTitle, .RequirementsListHeader {
+        flex-wrap: wrap;
+    }
+
+    .RequirementPills {
+        flex-wrap: wrap;
+    }
+
+    .InputField, .MessageList {
+        padding: 1rem;
+    }
+
+    .InputField textarea {
+        min-width: 0;
+    }
+
+    body:has(> .HomeMain.MobileDrawersEnabled),
+    body:has(> .HomeMain.MobileDealsOnly) {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
+    }
+
+    body:has(> .HomeMain.MobileDrawersEnabled) > .PageHeader,
+    body:has(> .HomeMain.MobileDealsOnly) > .PageHeader {
+        flex-shrink: 0;
+    }
+
+    .HomeMain.MobileDrawersEnabled,
+    .HomeMain.MobileDealsOnly {
+        flex: 1;
+        min-height: 0;
+    }
+
+    .MobileDrawersEnabled,
+    .MobileDrawersEnabled .Sidebar,
+    .MobileDrawersEnabled .DealInfo,
+    .MobileDrawersEnabled .MessageList,
+    .MobileDrawersEnabled .RequirementsListView,
+    .MobileDrawersEnabled .DealTitle {
+        touch-action: pan-y pinch-zoom;
+    }
+
+    .MobileDealsOnly .Sidebar {
+        flex: 1;
+        max-height: none;
+        min-height: 0;
+    }
+
+    .MobileDealsOnly .HomeContent {
+        display: none;
+    }
+
+    .MobileDrawersEnabled .MobilePanelToolbar {
+        display: flex;
+        flex-shrink: 0;
+        gap: .5rem;
+        padding: .5rem 1rem;
+        border-bottom: 1px solid #D9D9D9;
+        background: #FAFAFA;
+    }
+
+    .MobilePanelButton {
+        padding: .5rem .75rem;
+        border: 1px solid #cbc9d4;
+        border-radius: 6px;
+        background: white;
+        color: #292738;
+        font-weight: 600;
+    }
+
+    .MobileDrawersEnabled .MobilePanelBackdrop:not([hidden]) {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 1040;
+        border: 0;
+        background: rgba(0, 0, 0, .45);
+    }
+
+    .MobileDrawersEnabled .Sidebar,
+    .MobileDrawersEnabled .DealInfo {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        z-index: 1050;
+        width: min(90vw, 360px);
+        max-height: none;
+        padding: 1rem;
+        overflow-y: auto;
+        background: #FAFAFA;
+        visibility: hidden;
+        transition: transform 180ms ease, visibility 0s linear 180ms;
+    }
+
+    .MobileDrawersEnabled .Sidebar {
+        left: 0;
+        transform: translateX(-100%);
+    }
+
+    .MobileDrawersEnabled .DealInfo {
+        right: 0;
+        border-top: 0;
+        transform: translateX(100%);
+    }
+
+    .MobileDrawersEnabled .MobilePanelOpen {
+        visibility: visible;
+        transform: none;
+        transition: transform 180ms ease, visibility 0s;
+    }
+
+    .MobileDrawersEnabled .MobilePanelClose {
+        display: block;
+        margin-left: auto;
+        padding: .25rem .5rem;
+        border: 0;
+        border-radius: 4px;
+        background: transparent;
+        color: #292738;
+        font-size: 1.5rem;
+        line-height: 1;
+    }
+
+    .MobileDrawersEnabled .HomeContent,
+    .MobileDrawersEnabled .DealDetails,
+    .MobileDrawersEnabled .DealContent,
+    .MobileDrawersEnabled .DealChat {
+        flex: 1;
+        min-height: 0;
+        height: 100%;
+    }
+
+    .MobileDrawersEnabled .HomeContent {
+        overflow: hidden;
+    }
+
+    .MobileDrawersEnabled .RequirementsListView {
+        height: 100%;
+        min-height: 0;
+    }
+
+    .MobileDrawersEnabled .DealTitle {
+        max-height: 30%;
+        overflow-y: auto;
+    }
+
+    .MobileDrawersEnabled .MessageList {
+        min-height: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .MobileDrawersEnabled .Sidebar,
+    .MobileDrawersEnabled .DealInfo {
+        transition: none;
+    }
 }

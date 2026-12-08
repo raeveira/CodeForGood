@@ -191,7 +191,8 @@
         }
     </div>
 
-    <div class="DealInfo @(selectedRequirement is not null ? "HasRequirement" : "")">
+    <div class="DealInfo @(selectedRequirement is not null ? "HasRequirement" : "")" id="dealInfoPanel" tabindex="-1">
+        <button type="button" class="MobilePanelClose" data-close-mobile-panel aria-label="Close deal information">×</button>
         <div class="DealInfoSummary">
             <div class="ExtraInfo">
                 <h3>Deal Information</h3>

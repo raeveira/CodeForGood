@@ -219,8 +219,11 @@ Module selections are deduplicated and validated against the module repository.
 
 ### Modules and attention
 
-`ModulesController` requires the Developer role and paginates the sorted module
-list in pages of 12. `ModuleService` validates names and complexity and prevents
+`ModulesController` requires the Developer role and searches, sorts, filters and
+paginates the module list in pages of 12. The sort and complexity filter are
+saved in cookies. A newly created module is temporarily shown first, regardless
+of the saved filter. `ModuleService` validates names and complexity, rejects
+duplicate module names, and prevents
 deleting a module referenced by a requirement. The database also prevents
 deleting a referenced module.
 

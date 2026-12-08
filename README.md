@@ -41,12 +41,12 @@ it is intended for development and demonstration, not production use.
 
 | Feature | Description |
 | --- | --- |
-| Deals and statuses | View deals, sort and filter them, and change their status from Deal Information. |
+| Deals and statuses | Search deals by title or customer, sort and filter them, and change their status from Deal Information. |
 | Requirements | Sales can create, update, and delete requirements associated with a deal. |
 | Real-time chat | Discuss requirements in real time; older messages load when scrolling up. |
 | Deadline requests | Developers can request a deadline in chat; Sales can adapt the deal and requirement deadlines. |
 | Attention indicators | Deal and requirement badges highlight new items, messages, and pending deadline requests. |
-| Module library | Developers can manage reusable modules and add them to requirements. The library is paginated. |
+| Module library | Developers can search, sort and filter reusable modules and add them to requirements. The library is paginated. |
 
 ## Technology Stack
 
@@ -203,13 +203,21 @@ its requirements and messages; deleting a requirement deletes its messages.
    does not verify a password.
 2. Select a deal and then a requirement to view its chat. Select a status and
    use **Change status** in Deal Information to update the deal.
+   On mobile, the deals list appears until a deal is selected; then use
+   **Deals** and **Deal information** to open the side panels.
+   You can also swipe inward from either screen edge to open its panel and
+   outward to close it.
 3. As a Developer, enter `/deadline YYYY-MM-DD` in a requirement chat to request
    a deadline. Sales can select **Adapt** to update the deal and requirement
    deadlines.
 4. As a Developer, open **Modules** to manage the module library or add existing
    modules to a requirement. Remove a module from all requirements before deleting it.
 
-The module library shows 12 modules per page. Chats initially load the latest
+The module library shows 12 modules per page. Its sort and integration filters
+are saved in the browser; a newly created module is shown first immediately
+after creation, even if it does not match the saved filter. Refreshing restores
+the selected filter and sort. Exact module names must be unique (case-sensitive).
+Chats initially load the latest
 20 messages and fetch older messages as you scroll up. Sort and status filter
 preferences and attention read state are stored in the browser; read state does
 not sync across devices.

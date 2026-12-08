@@ -22,4 +22,8 @@ public sealed class ModulesViewModel
     public ModuleInput Form { get; init; } = new();
     public Guid? EditingId { get; init; }
     public bool ShowModal { get; init; }
+    public string Search { get; init; } = "";
+    public string Sort { get; init; } = "name-asc";
+    public string ComplexityFilter { get; init; } = "";
+    public bool HasModules { get; init; }
 }

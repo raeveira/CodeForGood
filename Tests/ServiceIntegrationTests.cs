@@ -50,6 +50,32 @@ public class ServiceIntegrationTests
     }
 
     [Fact]
+    public async Task ModuleRepository_DuplicateName_ReturnsDomainError()
+    {
+        await using ServiceTestDatabase database = await ServiceTestDatabase.CreateAsync();
+        IModuleRepository modules = database.Services.GetRequiredService<IModuleRepository>();
+        modules.Add(Module.Create("Login", EIntegrationComplexity.PlugAndPlay));
+
+        Assert.Throws<DuplicateModuleNameException>(() =>
+            modules.Add(Module.Create("Login", EIntegrationComplexity.CustomIntegration)));
+        Assert.Single(modules.GetAll());
+    }
+
+    [Fact]
+    public async Task ModuleRepository_RenameToDuplicate_ReturnsDomainError()
+    {
+        await using ServiceTestDatabase database = await ServiceTestDatabase.CreateAsync();
+        IModuleRepository modules = database.Services.GetRequiredService<IModuleRepository>();
+        modules.Add(Module.Create("Login", EIntegrationComplexity.PlugAndPlay));
+        Module other = Module.Create("Reporting", EIntegrationComplexity.CustomIntegration);
+        modules.Add(other);
+        other.Update("Login", EIntegrationComplexity.CustomIntegration);
+
+        Assert.Throws<DuplicateModuleNameException>(() => modules.Update(other));
+        Assert.Equal("Reporting", modules.GetById(other.Id)!.Name);
+    }
+
+    [Fact]
     public async Task RequirementService_UpdateModules_PersistsRelationship()
     {
         // Arrange

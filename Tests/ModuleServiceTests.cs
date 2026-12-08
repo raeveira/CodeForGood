@@ -50,6 +50,42 @@ public class ModuleServiceTests
         Assert.Equal(EIntegrationComplexity.PlugAndPlay, module.Complexity);
     }
 
+    [Fact]
+    public void Add_DuplicateTrimmedName_ThrowsWithoutSaving()
+    {
+        using ServiceTestRepositories test = new ServiceTestRepositories();
+        test.Modules.Add(Module.Create("Login", EIntegrationComplexity.PlugAndPlay));
+
+        Assert.Throws<DuplicateModuleNameException>(() => test.ModuleService.Add(" Login ", EIntegrationComplexity.CustomIntegration));
+        Assert.Single(test.Modules.Items);
+    }
+
+    [Fact]
+    public void Update_DuplicateName_ThrowsWithoutChangingModule()
+    {
+        using ServiceTestRepositories test = new ServiceTestRepositories();
+        Module existing = Module.Create("Login", EIntegrationComplexity.PlugAndPlay);
+        Module other = Module.Create("Reporting", EIntegrationComplexity.CustomIntegration);
+        test.Modules.Add(existing);
+        test.Modules.Add(other);
+
+        Assert.Throws<DuplicateModuleNameException>(() => test.ModuleService.Update(other.Id, "Login", EIntegrationComplexity.PlugAndPlay));
+        Assert.Equal("Reporting", other.Name);
+        Assert.Equal(EIntegrationComplexity.CustomIntegration, other.Complexity);
+    }
+
+    [Fact]
+    public void Update_KeepingOwnName_IsAllowed()
+    {
+        using ServiceTestRepositories test = new ServiceTestRepositories();
+        Module module = Module.Create("Login", EIntegrationComplexity.PlugAndPlay);
+        test.Modules.Add(module);
+
+        test.ModuleService.Update(module.Id, "Login", EIntegrationComplexity.CustomIntegration);
+
+        Assert.Equal(EIntegrationComplexity.CustomIntegration, module.Complexity);
+    }
+
     [Theory]
     [InlineData("", EIntegrationComplexity.PlugAndPlay, "Module name cannot be empty")]
     [InlineData("Login", (EIntegrationComplexity)99, "Module complexity is not valid")]

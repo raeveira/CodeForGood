@@ -42,6 +42,9 @@
         const selectAll = document.getElementById('statusSelectAll');
         const cards = [...document.querySelectorAll('.DealCard')];
         const emptyMessage = document.getElementById('noDealsMessage');
+        const search = document.getElementById('dealSearch');
+        const sortSearch = document.getElementById('dealSortSearch');
+        search.value = url.searchParams.get('search') || '';
         const error = document.getElementById('sortStorageError');
 
         function reportStorageError(exception) {
@@ -58,8 +61,10 @@
 
         function applyFilter() {
             let visible = 0;
+            const query = search.value.trim().toLocaleLowerCase();
+            sortSearch.value = search.value;
             cards.forEach(card => {
-                card.hidden = hidden.includes(card.dataset.status);
+                card.hidden = hidden.includes(card.dataset.status) || !card.dataset.search.toLocaleLowerCase().includes(query);
                 if (!card.hidden) visible++;
             });
             emptyMessage.hidden = visible > 0 || cards.length === 0;
@@ -70,6 +75,13 @@
         if (storageError) reportStorageError(storageError);
         applyFilter();
         initialFilter.remove();
+        search.addEventListener('input', applyFilter);
+        cards.forEach(card => card.addEventListener('click', () => {
+            const link = new URL(card.href);
+            if (search.value.trim()) link.searchParams.set('search', search.value);
+            else link.searchParams.delete('search');
+            card.href = link.href;
+        }));
 
         selectAll.addEventListener('change', () => {
             filters.forEach(filter => filter.checked = selectAll.checked);

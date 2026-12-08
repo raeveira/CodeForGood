@@ -29,7 +29,7 @@ public class ModuleService
         return module;
     }
 
-    public void Add(string name, EIntegrationComplexity complexity)
+    public Module Add(string name, EIntegrationComplexity complexity)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -39,8 +39,10 @@ public class ModuleService
         {
             throw new Exception("Module complexity is not valid");
         }
+        EnsureUniqueName(name);
         Module module = Module.Create(name, complexity);
         _modulesRepository.Add(module);
+        return module;
     }
 
     public void Update(Guid id, string name, EIntegrationComplexity complexity)
@@ -50,8 +52,16 @@ public class ModuleService
         {
             throw new Exception("Module not found");
         }
+        EnsureUniqueName(name, id);
         module.Update(name, complexity);
         _modulesRepository.Update(module);
+    }
+
+    private void EnsureUniqueName(string name, Guid? exceptId = null)
+    {
+        string trimmed = name.Trim();
+        if (_modulesRepository.GetAll().Any(module => module.Id != exceptId && module.Name == trimmed))
+            throw new DuplicateModuleNameException();
     }
 
     public void Delete(Guid id)

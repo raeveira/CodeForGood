@@ -18,7 +18,16 @@
 }
 
 <main class="HomeMain" data-attention-user="@User.Identity?.Name" data-selected-deal="@Model.SelectedDeal?.Id" data-selected-requirement="@Model.SelectedRequirement?.Id">
-    <div class="Sidebar" id="dealsSidebar">
+    <div class="MobilePanelToolbar">
+        <button type="button" class="MobilePanelButton" id="openDealsPanel" aria-controls="dealsSidebar" aria-expanded="false">Deals</button>
+        @if (Model.SelectedDeal is not null)
+        {
+            <button type="button" class="MobilePanelButton" id="openDealInfoPanel" aria-controls="dealInfoPanel" aria-expanded="false">Deal information</button>
+        }
+    </div>
+    <button type="button" class="MobilePanelBackdrop" id="mobilePanelBackdrop" aria-hidden="true" tabindex="-1" hidden></button>
+    <div class="Sidebar" id="dealsSidebar" tabindex="-1">
+        <button type="button" class="MobilePanelClose" data-close-mobile-panel aria-label="Close deals">×</button>
         @if (User.IsInRole("Sales"))
         {
             <h3>Sales Environment</h3>
@@ -58,6 +67,7 @@
                 <form method="get" asp-action="Index" class="ModalForm">
                     <input type="hidden" name="dealId" value="@Model.SelectedDeal?.Id" />
                     <input type="hidden" name="requirementId" value="@Model.SelectedRequirement?.Id" />
+                    <input type="hidden" name="search" id="dealSortSearch" />
                     @foreach (IGrouping<string, DealSortOption> group in Model.SortOptions.GroupBy(option => option.Group))
                     {
                         <fieldset class="SortGroup">
@@ -98,12 +108,14 @@
         </dialog>
             
         <div class="Divider"></div>
+        <label class="visually-hidden" for="dealSearch">Search deals</label>
+        <input type="search" id="dealSearch" class="DealSearch" placeholder="Search deals or customers" />
         
         @* Deals Cards *@
         <div class="DealsCards">
             @foreach (DealResponseDto deal in Model.Deals)
             {
-                <a asp-action="Index" asp-route-dealId="@deal.Id" asp-route-sort="@Model.ActiveSort" class="DealCard @(deal.Id == Model.SelectedDeal?.Id ? "Selected" : "") @deal.Status.Replace(" ", string.Empty, StringComparison.Ordinal)" data-status="@deal.Status.Replace(" ", string.Empty, StringComparison.Ordinal)" data-deal-id="@deal.Id" data-attention-events="@System.Text.Json.JsonSerializer.Serialize(Model.DealAttention[deal.Id].Events)" data-attention-pending="@Model.DealAttention[deal.Id].PendingDeadline.ToString().ToLowerInvariant()">
+                <a asp-action="Index" asp-route-dealId="@deal.Id" asp-route-sort="@Model.ActiveSort" class="DealCard @(deal.Id == Model.SelectedDeal?.Id ? "Selected" : "") @deal.Status.Replace(" ", string.Empty, StringComparison.Ordinal)" data-search="@deal.Title @deal.Customer" data-status="@deal.Status.Replace(" ", string.Empty, StringComparison.Ordinal)" data-deal-id="@deal.Id" data-attention-events="@System.Text.Json.JsonSerializer.Serialize(Model.DealAttention[deal.Id].Events)" data-attention-pending="@Model.DealAttention[deal.Id].PendingDeadline.ToString().ToLowerInvariant()">
                     <div class="DealHeading">
                         <div class="DealHeadingLeft">
                             <h4>@deal.Title</h4>
@@ -123,7 +135,7 @@
                 </a>
             }
         </div>
-        <p class="NoDealsMessage" id="noDealsMessage" hidden>No deals match the selected statuses.</p>
+        <p class="NoDealsMessage" id="noDealsMessage" hidden>No deals match the search and selected statuses.</p>
         <p class="SidebarResizeError" id="sidebarResizeError" role="status" hidden></p>
         <p class="SidebarResizeError" id="attentionStorageError" role="status" hidden></p>
         <p class="SidebarResizeError" id="sortStorageError" role="status" hidden></p>
@@ -149,6 +161,7 @@
 </main>
 
 @section Scripts {
+    <script src="~/js/mobile-panels.js" asp-append-version="true"></script>
     <script src="~/js/deals-attention.js" asp-append-version="true"></script>
     <script src="~/js/chat-commands.js" asp-append-version="true"></script>
     @if (Model.SelectedRequirement is not null)

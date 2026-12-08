@@ -38,7 +38,14 @@ internal sealed class ModuleRepository(NpgsqlDataSource dataSource) : IModuleRep
         command.Parameters.AddWithValue("id", module.Id);
         command.Parameters.AddWithValue("name", module.Name);
         command.Parameters.AddWithValue("complexity", (int)module.Complexity);
-        return command.ExecuteNonQuery() == 1;
+        try
+        {
+            return command.ExecuteNonQuery() == 1;
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation && ex.ConstraintName == "modules_name_key")
+        {
+            throw new DuplicateModuleNameException();
+        }
     }
 
     public bool Remove(Guid id)
