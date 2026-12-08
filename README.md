@@ -203,7 +203,7 @@ its requirements and messages; deleting a requirement deletes its messages.
    does not verify a password.
 2. Select a deal and then a requirement to view its chat. Select a status and
    use **Change status** in Deal Information to update the deal.
-   On mobile, the deals list appears until a deal is selected; then use
+   On mobile and intermediate-width screens, the deals list appears until a deal is selected; then use
    **Deals** and **Deal information** to open the side panels.
    You can also swipe inward from either screen edge to open its panel and
    outward to close it.

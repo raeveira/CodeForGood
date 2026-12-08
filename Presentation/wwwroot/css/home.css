@@ -1404,7 +1404,9 @@
     .InputField textarea {
         min-width: 0;
     }
+}
 
+@media (max-width: 1100px) {
     body:has(> .HomeMain.MobileDrawersEnabled),
     body:has(> .HomeMain.MobileDealsOnly) {
         display: flex;
@@ -1422,7 +1424,14 @@
     .HomeMain.MobileDrawersEnabled,
     .HomeMain.MobileDealsOnly {
         flex: 1;
+        flex-direction: column;
+        height: auto;
         min-height: 0;
+    }
+
+    .MobileDrawersEnabled .SidebarResizeHandle,
+    .MobileDealsOnly .SidebarResizeHandle {
+        display: none;
     }
 
     .MobileDrawersEnabled,
@@ -1536,6 +1545,7 @@
     .MobileDrawersEnabled .DealTitle {
         max-height: 30%;
         overflow-y: auto;
+        flex-wrap: wrap;
     }
 
     .MobileDrawersEnabled .MessageList {

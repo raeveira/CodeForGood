@@ -1,7 +1,7 @@
 (() => {
     const main = document.querySelector('.HomeMain');
     const backdrop = document.getElementById('mobilePanelBackdrop');
-    const mobile = window.matchMedia('(max-width: 768px)');
+    const mobile = window.matchMedia('(max-width: 1100px)');
     const panels = [
         { element: document.getElementById('dealsSidebar'), trigger: document.getElementById('openDealsPanel'), label: 'Deals' },
         { element: document.getElementById('dealInfoPanel'), trigger: document.getElementById('openDealInfoPanel'), label: 'Deal information' }

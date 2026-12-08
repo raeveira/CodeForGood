@@ -22,7 +22,7 @@
         const main = document.querySelector('.HomeMain');
         const handle = document.getElementById('sidebarResizeHandle');
         const error = document.getElementById('sidebarResizeError');
-        const mobile = window.matchMedia('(max-width: 768px)');
+        const mobile = window.matchMedia('(max-width: 1100px)');
         let drag = null;
 
         function reportStorageError(exception) {
